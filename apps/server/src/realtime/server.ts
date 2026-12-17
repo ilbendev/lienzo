@@ -22,6 +22,7 @@ import * as Y from 'yjs';
 import { z } from 'zod';
 import { recordAudit } from '../audit/audit.js';
 import { getRole } from '../boards/access.js';
+import { createVersion, hasRecentVersion, type Snapshot } from '../boards/versions.js';
 import type { Env } from '../config/env.js';
 import type { Db } from '../db/client.js';
 import type { RealtimeLimits } from './config.js';
@@ -32,6 +33,10 @@ const hello = z.strictObject({ ticket: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }
 const MAX_HELLO_BYTES = 256;
 
 export interface RealtimeHub {
+  /** Current objects of a board (live if open, otherwise loaded from the database). */
+  snapshot(boardId: string): Promise<Snapshot>;
+  /** Replaces the board's objects with a snapshot, as an ordinary update to connected clients. */
+  restore(boardId: string, data: Snapshot): Promise<void>;
   /** Re-checks membership for every open connection of a board, closing revoked ones. */
   revalidateBoard(boardId: string): Promise<void>;
   connectionCount(): number;
@@ -81,7 +86,18 @@ export function attachRealtime(
 ): RealtimeHub {
   const { db, env, limits } = deps;
   const log = app.log;
-  const docs = new DocManager(db, limits, log);
+  const docs = new DocManager(db, limits, log, async (entry) => {
+    // Last person left and something changed: keep an automatic snapshot, at most one per gap.
+    if (!entry.dirty || entry.objectCount === 0) return;
+    if (await hasRecentVersion(db, entry.boardId, limits.autoVersionGapSeconds)) return;
+    await createVersion(db, {
+      boardId: entry.boardId,
+      userId: null,
+      label: 'Automática',
+      auto: true,
+      data: entry.snapshotObjects(),
+    });
+  });
   const wss = new WebSocketServer({
     noServer: true,
     maxPayload: limits.maxMessageBytes,
@@ -424,6 +440,12 @@ export function attachRealtime(
   heartbeatTimer.unref();
 
   return {
+    snapshot: (boardId) => docs.withEntry(boardId, (entry) => entry.snapshotObjects()),
+    restore: (boardId, data) =>
+      docs.withEntry(boardId, async (entry) => {
+        entry.restoreObjects(data);
+        await entry.flush();
+      }),
     revalidateBoard,
     connectionCount: () => conns.size,
     close: async () => {

@@ -22,6 +22,9 @@ export type AuditEvent =
   | 'invite_redeem_blocked'
   | 'account_deleted'
   | 'data_exported'
+  | 'version_created'
+  | 'version_restored'
+  | 'version_deleted'
   | 'ws_write_denied';
 
 /** Meta must never contain passwords, tokens or board content. Keep it to short identifiers. */

@@ -6,6 +6,7 @@ import { requireAuth } from './auth/require-auth.js';
 import { registerAuthRoutes } from './auth/routes.js';
 import { registerBoardRoutes } from './boards/routes.js';
 import { registerInviteRoutes } from './boards/invites.js';
+import { registerVersionRoutes } from './boards/versions.js';
 import { registerMemberRoutes } from './boards/members.js';
 import type { Env } from './config/env.js';
 import type { Db } from './db/client.js';
@@ -89,6 +90,7 @@ export function buildApp({ env, db, logStream, limits: limitOverrides }: AppDeps
             onMembershipChange: (boardId: string) => realtime.revalidateBoard(boardId),
           });
           registerRealtimeRoutes(boards, { db, limits });
+          registerVersionRoutes(boards, { db, live: realtime });
           next();
         },
         { prefix: '/boards' },

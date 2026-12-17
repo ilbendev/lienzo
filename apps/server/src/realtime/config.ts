@@ -1,6 +1,8 @@
 import { DOC_LIMITS } from '@lienzo/shared';
 
 export interface RealtimeLimits {
+  /** Minimum gap between automatic snapshots of one board, in seconds. */
+  autoVersionGapSeconds: number;
   /** Largest single WebSocket frame, in bytes. Larger frames close the connection (1009). */
   maxMessageBytes: number;
   /** Largest total document (persisted state plus updates since), in bytes. */
@@ -29,6 +31,7 @@ export interface RealtimeLimits {
 }
 
 export const DEFAULT_LIMITS: RealtimeLimits = {
+  autoVersionGapSeconds: 600,
   maxMessageBytes: 1024 * 1024,
   maxDocBytes: 16 * 1024 * 1024,
   maxObjects: DOC_LIMITS.maxObjects,

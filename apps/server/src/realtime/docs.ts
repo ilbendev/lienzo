@@ -1,4 +1,4 @@
-import { DOC_KEYS } from '@lienzo/shared';
+import { DOC_KEYS, parseObject, type BoardObject } from '@lienzo/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import { sql } from 'kysely';
 import * as Y from 'yjs';
@@ -20,6 +20,8 @@ export class DocEntry {
   readonly listeners = new Set<Listener>();
   closing: Promise<void> | null = null;
   bytes = 0;
+  /** True once anything changed since the document was loaded. */
+  dirty = false;
   private pending: Uint8Array[] = [];
   private flushTimer: NodeJS.Timeout | null = null;
   private rowsSinceCompact = 0;
@@ -34,6 +36,7 @@ export class DocEntry {
   ) {
     this.doc.on('update', (update: Uint8Array, origin: unknown) => {
       if (origin === LOAD) return;
+      this.dirty = true;
       this.pending.push(update);
       this.scheduleFlush();
       for (const listener of this.listeners) {
@@ -44,6 +47,44 @@ export class DocEntry {
 
   get objectCount(): number {
     return this.doc.getMap(DOC_KEYS.objects).size;
+  }
+
+  /** Every valid object, parsed. Invalid entries are left out, so snapshots only hold clean data. */
+  snapshotObjects(): Record<string, BoardObject> {
+    const out: Record<string, BoardObject> = {};
+    for (const [key, value] of this.doc.getMap(DOC_KEYS.objects)) {
+      if (!(value instanceof Y.Map)) continue;
+      const parsed = parseObject(value.toJSON());
+      if (parsed?.id === key) out[key] = parsed;
+    }
+    return out;
+  }
+
+  /**
+   * Makes the live objects equal to a snapshot through a normal transaction, so connected clients
+   * receive it as an ordinary update and nothing is lost from the CRDT history.
+   */
+  restoreObjects(data: Record<string, BoardObject>): void {
+    const objects = this.doc.getMap(DOC_KEYS.objects);
+    this.doc.transact(() => {
+      for (const key of [...objects.keys()]) {
+        if (!(key in data)) objects.delete(key);
+      }
+      for (const [id, obj] of Object.entries(data)) {
+        const props = Object.entries(obj);
+        const existing = objects.get(id);
+        if (!(existing instanceof Y.Map)) {
+          objects.set(id, new Y.Map(props));
+          continue;
+        }
+        for (const [k, v] of props) {
+          if (JSON.stringify(existing.get(k)) !== JSON.stringify(v)) existing.set(k, v);
+        }
+        for (const k of [...existing.keys()]) {
+          if (!(k in obj)) existing.delete(k);
+        }
+      }
+    }, SERVER);
   }
 
   async load(): Promise<void> {
@@ -213,7 +254,19 @@ export class DocManager {
     private readonly db: Db,
     private readonly limits: RealtimeLimits,
     private readonly log: FastifyBaseLogger,
+    private readonly onIdle: (entry: DocEntry) => Promise<void> = () => Promise.resolve(),
   ) {}
+
+  /** Runs something against a board's live document, loading and releasing it as needed. */
+  async withEntry<T>(boardId: string, fn: (entry: DocEntry) => T | Promise<T>): Promise<T> {
+    const holder: Listener = { sendUpdate: () => undefined };
+    const entry = await this.open(boardId, holder);
+    try {
+      return await fn(entry);
+    } finally {
+      this.release(entry, holder);
+    }
+  }
 
   activeBoardIds(): string[] {
     return [...this.entries.keys()];
@@ -244,6 +297,8 @@ export class DocManager {
     entry.closing = entry
       .persistAndCompact()
       .catch((error: unknown) => this.log.error({ err: error }, 'failed to close document'))
+      .then(() => this.onIdle(entry))
+      .catch((error: unknown) => this.log.error({ err: error }, 'idle hook failed'))
       .then(() => {
         entry.closing = null;
         if (entry.listeners.size === 0) {
