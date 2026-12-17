@@ -4,3 +4,4 @@ export const roleSchema = z.enum(['owner', 'editor', 'viewer']);
 export type Role = z.infer<typeof roleSchema>;
 
 export const ROLES: readonly Role[] = roleSchema.options;
+export * from './auth.js';
