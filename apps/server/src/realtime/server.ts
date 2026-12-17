@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import {
@@ -5,9 +6,14 @@ import {
   WS_PATH,
   can,
   decodeMessage,
+  encodePresence,
   encodeSyncStep1,
   encodeSyncStep2,
   encodeUpdate,
+  parseClientPresence,
+  sanitizeName,
+  type ClientPresence,
+  type Peer,
   type Role,
 } from '@lienzo/shared';
 import type { FastifyInstance } from 'fastify';
@@ -39,6 +45,10 @@ interface Conn extends Listener {
   userId: string | null;
   boardId: string | null;
   role: Role | null;
+  /** Random public id for presence; never the user id, so tabs of one user stay distinct. */
+  peerId: string;
+  name: string;
+  presence: ClientPresence | null;
   entry: DocEntry | null;
   alive: boolean;
   lastActivity: number;
@@ -112,10 +122,44 @@ export function attachRealtime(
     else conn.ws.send(data, { binary: true });
   }
 
+  const peerOf = (conn: Conn, presence: ClientPresence): Peer => ({
+    id: conn.peerId,
+    userId: conn.userId ?? '',
+    name: conn.name,
+    color: presence.color,
+    cursor: presence.cursor,
+  });
+
+  /** Everyone else on the board who has announced themselves. */
+  function peersOf(conn: Conn): Peer[] {
+    const peers: Peer[] = [];
+    for (const other of conns) {
+      if (
+        other !== conn &&
+        other.state === 'ready' &&
+        other.boardId === conn.boardId &&
+        other.presence
+      ) {
+        peers.push(peerOf(other, other.presence));
+      }
+    }
+    return peers.slice(0, 100);
+  }
+
+  function broadcastPresence(from: Conn, message: Parameters<typeof encodePresence>[0]): void {
+    const frame = encodePresence(message);
+    for (const other of conns) {
+      if (other !== from && other.state === 'ready' && other.boardId === from.boardId)
+        send(other, frame);
+    }
+  }
+
   function onClosed(conn: Conn): void {
     if (conn.state === 'closed') return;
+    const announced = conn.presence !== null;
     conn.state = 'closed';
     conns.delete(conn);
+    if (announced) broadcastPresence(conn, { t: 'leave', id: conn.peerId });
     bump(perIp, conn.ip, -1);
     if (conn.userId) bump(perUser, conn.userId, -1);
     if (conn.boardId) bump(perBoard, conn.boardId, -1);
@@ -160,6 +204,16 @@ export function attachRealtime(
         return;
       }
     }
+    const user = await db
+      .selectFrom('users')
+      .select('display_name')
+      .where('id', '=', ticket.userId)
+      .executeTakeFirst();
+    if (!user) {
+      close(conn, WS_CLOSE.forbidden, 'forbidden');
+      return;
+    }
+    conn.name = sanitizeName(user.display_name);
     conn.userId = ticket.userId;
     conn.boardId = ticket.boardId;
     conn.role = role;
@@ -174,6 +228,7 @@ export function attachRealtime(
     conn.state = 'ready';
     send(conn, JSON.stringify({ type: 'ready', role }));
     send(conn, encodeSyncStep1(Y.encodeStateVector(entry.doc)));
+    send(conn, encodePresence({ t: 'snapshot', peers: peersOf(conn) }));
   }
 
   async function handleMessage(conn: Conn, data: RawData, isBinary: boolean): Promise<void> {
@@ -193,7 +248,17 @@ export function attachRealtime(
         return;
       }
     }
-    if (message.kind === 'awareness') return; // presence arrives in a later phase
+    if (message.kind === 'awareness') {
+      // Anything that is not exactly a valid presence is a protocol violation.
+      const presence = parseClientPresence(message.payload);
+      if (!presence) {
+        close(conn, WS_CLOSE.badMessage, 'malformed presence');
+        return;
+      }
+      conn.presence = presence;
+      broadcastPresence(conn, { t: 'state', peer: peerOf(conn, presence) });
+      return;
+    }
     if (message.sync === 'step1') {
       try {
         Y.decodeStateVector(message.payload);
@@ -237,6 +302,9 @@ export function attachRealtime(
       userId: null,
       boardId: null,
       role: null,
+      peerId: randomBytes(8).toString('hex'),
+      name: '',
+      presence: null,
       entry: null,
       alive: true,
       lastActivity: now,
