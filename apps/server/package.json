@@ -5,10 +5,24 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "migrate": "tsx src/db/migrate-cli.ts"
   },
   "dependencies": {
     "@lienzo/shared": "workspace:*",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "fastify": "5.12.10",
+    "@fastify/cookie": "11.1.6",
+    "kysely": "0.29.9",
+    "pg": "8.23.1",
+    "argon2": "0.45.3",
+    "jose": "6.3.1",
+    "pino": "10.4.0"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "tsx": "4.23.16"
   }
 }
