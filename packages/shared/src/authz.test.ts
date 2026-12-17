@@ -17,6 +17,9 @@ const EXPECTED: Record<Action, Record<Role, boolean>> = {
   'invites:revoke': { owner: true, editor: false, viewer: false },
   'doc:read': { owner: true, editor: true, viewer: true },
   'doc:write': { owner: true, editor: true, viewer: false },
+  'versions:create': { owner: true, editor: true, viewer: false },
+  'versions:restore': { owner: true, editor: false, viewer: false },
+  'versions:delete': { owner: true, editor: false, viewer: false },
 };
 
 describe('authorization matrix (role x action)', () => {

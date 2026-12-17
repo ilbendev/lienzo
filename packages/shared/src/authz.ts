@@ -15,6 +15,9 @@ export const ACTIONS = [
   'invites:revoke',
   'doc:read',
   'doc:write',
+  'versions:create',
+  'versions:restore',
+  'versions:delete',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -32,8 +35,18 @@ const MATRIX: Record<Role, readonly Action[]> = {
     'invites:revoke',
     'doc:read',
     'doc:write',
+    'versions:create',
+    'versions:restore',
+    'versions:delete',
   ],
-  editor: ['board:read', 'members:list', 'members:leave', 'doc:read', 'doc:write'],
+  editor: [
+    'board:read',
+    'members:list',
+    'members:leave',
+    'doc:read',
+    'doc:write',
+    'versions:create',
+  ],
   viewer: ['board:read', 'members:list', 'members:leave', 'doc:read'],
 };
 
