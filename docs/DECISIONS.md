@@ -126,3 +126,44 @@ Failed redemptions count against a per-IP progressive lock.
 Decision: deleting an account removes the user, their boards, memberships and sessions. The audit log is
 append-only for the application role, so rows keep the opaque user id and IP for security purposes;
 the privacy policy (phase 8) will state this and a retention period.
+
+## ADR-022 Phase 3 dependencies
+
+All MIT, exact versions, lockfile committed. `yjs` (CRDT), `lib0` (the encoding primitives Yjs itself
+uses, declared directly because the wire format helpers import it), `ws` and `@types/ws` (WebSocket
+server, ADR-003). `ws` 8.23.3 was published the day before it was added; it passes pnpm's release-age
+policy. We implement the three-message sync protocol ourselves in `packages/shared/src/realtime.ts`
+rather than depending on `y-protocols`: it is about 40 lines, and owning it lets the server validate
+every frame before Yjs sees it. Presence (awareness) frames are accepted and ignored until phase 5.
+
+## ADR-023 WebSocket handshake
+
+Decision: the ticket travels in the first text frame after the upgrade, never in the URL, so it cannot
+reach access logs, proxies or the Referer header. Flow: authenticated `POST /api/boards/:id/ws-ticket`
+returns a 256-bit ticket (SHA-256 stored, 30 s lifetime, single use via one atomic `DELETE ... RETURNING`);
+the browser opens `/ws` (Origin must be in the allowlist, checked before the upgrade completes) and has
+5 s to send `{ticket}`. Membership is checked again at that moment, because the ticket only proves who
+the user was 30 seconds ago. Failure closes the socket with 4401 (bad ticket) or 4403 (no access).
+
+## ADR-024 Persistence and compaction
+
+Decision: the live document sits in memory; updates are buffered for 200 ms, merged and appended to
+`ydoc_updates` as one row. Compaction folds `ydoc_state` plus the stored updates into a fresh state
+(dropping deleted content) after 500 rows, every 5 minutes of activity, and when the last client leaves.
+Consequence: a server crash can lose at most the last 200 ms of edits; clients still hold them and resend
+them on reconnect, because the sync handshake exchanges state vectors.
+
+## ADR-025 What the server validates in the document
+
+Decision: the server enforces who may write (role), frame size, rate, total document bytes and the number
+of objects, and refuses updates that depend on unknown state. When one update would push the object count
+over the limit, the server removes exactly the keys that update added and disconnects the sender. It does
+not validate the shape of individual objects: editors are trusted collaborators, and the renderer in
+phase 4 must parse every object defensively and draw text as text. Object schemas inside Yjs maps cannot
+be enforced without deep inspection of each update, which is out of proportion for this project.
+
+## ADR-026 Revocation latency
+
+Decision: membership is re-read from the database every 5 s for each open board, and immediately after any
+API call that changes roles, removes members or deletes the board. A removed member's socket is closed
+(4403); a role change is applied to the live connection and announced to it.
