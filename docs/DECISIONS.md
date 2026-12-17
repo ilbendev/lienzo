@@ -90,9 +90,7 @@ must serialise refreshes (one in-flight refresh, shared by all callers). Tokens 
 ## ADR-016 Access token is stateless
 
 Decision: the 10-minute access JWT is verified by signature and claims only, with no database lookup.
-Consequence: a revoked session or deleted account stays valid for up to 10 minutes on plain REST
-calls. Real-time connections (phase 3) re-check membership against the database periodically, which
-is where revocation must be fast.
+Consequence: protected REST routes additionally check that the account still exists (one primary-key lookup), so deleting an account takes effect at once. A revoked refresh family can still use its access token for up to 10 minutes on REST. Real-time connections (phase 3) re-check membership against the database periodically, which is where revocation must be fast.
 
 ## ADR-017 Registration reveals whether an email exists
 
@@ -100,3 +98,31 @@ Decision: duplicate registration answers a generic 409 and costs the same as a s
 is hashed first), but the 409 still tells the caller the address is taken. Without email verification
 this cannot be hidden. It is bounded by per-IP and per-address registration limits. Login, which is
 the high-value oracle, is fully uniform in status, body and timing.
+
+## ADR-018 Board authorization
+
+Decision: one table (`packages/shared/src/authz.ts`) maps role to allowed actions, and every board
+route goes through `authorize()` in `apps/server/src/boards/access.ts`, which reads membership from
+the database on each request. Non-members and malformed ids both get an identical 404, so board ids
+cannot be probed; members lacking the permission get 403. Board ids are random UUIDs, but the
+membership check is what protects them. The shared table is also used by the UI to hide controls, never
+to grant access.
+
+## ADR-019 One owner, fixed at creation
+
+Decision: a board has exactly one owner, enforced by a partial unique index, and ownership is never
+transferred or granted through invites or role updates. Reason: removes a whole class of privilege
+escalation and last-owner edge cases. Consequence: owners who want to leave must delete the board.
+
+## ADR-020 Invitations
+
+Decision: invite links carry a 256-bit random token stored as SHA-256, with role (editor or viewer
+only), expiry (1 h to 30 days), revocation, and a cap of 20 active invites per board. Links are
+multi-use until they expire or are revoked. Redeeming never changes the role of an existing member.
+Failed redemptions count against a per-IP progressive lock.
+
+## ADR-021 Audit retention and erasure
+
+Decision: deleting an account removes the user, their boards, memberships and sessions. The audit log is
+append-only for the application role, so rows keep the opaque user id and IP for security purposes;
+the privacy policy (phase 8) will state this and a retention period.

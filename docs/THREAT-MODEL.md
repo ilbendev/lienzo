@@ -21,3 +21,20 @@ the control that mitigates it and the test that covers it (see `SECURITY-CONTROL
 | Denial of service      | Mass registration or oversized bodies            | Per-IP and per-address limits, 16 KiB body limit                                                       | `test/auth-register.test.ts`, `test/csrf-headers.test.ts`           |
 | Denial of service      | Locking a victim's account on purpose            | Locks are capped at 15 min and the real owner is unaffected by the IP counter. Residual risk, accepted | documented                                                          |
 | Elevation of privilege | App database role alters schema or audit rows    | Separate migrator role, DML-only app role                                                              | `test/throttle.test.ts` privileges                                  |
+
+## Boards, membership and invitations (phase 2)
+
+| Threat (STRIDE)        | Abuse case                                                  | Control                                              | Test                                                |
+| ---------------------- | ----------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| Elevation of privilege | Viewer or editor renames, deletes, invites or changes roles | Role x action matrix checked per request             | `test/boards-authz.test.ts` matrix                  |
+| Elevation of privilege | Self-promotion to owner through role update or invite       | Owner role cannot be assigned, unique owner index    | `test/boards-authz.test.ts`, `test/invites.test.ts` |
+| Information disclosure | IDOR: reading another team's board by id                    | Membership lookup, identical 404                     | `test/boards-authz.test.ts` IDOR                    |
+| Information disclosure | Mixing ids (invite of board B under board A)                | Queries scoped by board id from the path             | `test/boards-authz.test.ts`                         |
+| Information disclosure | Members harvest email addresses                             | Emails only visible to the owner                     | `test/boards-authz.test.ts`                         |
+| Spoofing               | Guessing invite tokens                                      | 256-bit tokens, per-IP progressive lock              | `test/invites.test.ts` throttles                    |
+| Spoofing               | Leaked or old invite link                                   | Expiry and revocation                                | `test/invites.test.ts`                              |
+| Tampering              | Invite replay changes an existing member's role             | Existing members keep their role                     | `test/invites.test.ts`                              |
+| Information disclosure | Database leak exposes invite links                          | Only token hashes stored                             | `test/invites.test.ts`                              |
+| Denial of service      | Unbounded boards, members or invites                        | Per-user and per-board limits                        | `test/boards-authz.test.ts`, `test/invites.test.ts` |
+| Repudiation            | Disputed role change or removal                             | Audit events with actor and target                   | `test/invites.test.ts`                              |
+| Information disclosure | Stolen session wipes the account                            | Deletion needs the password and shares login lockout | `test/account.test.ts`                              |
