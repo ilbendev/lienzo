@@ -1,3 +1,5 @@
+import { DOC_LIMITS } from '@lienzo/shared';
+
 export interface RealtimeLimits {
   /** Largest single WebSocket frame, in bytes. Larger frames close the connection (1009). */
   maxMessageBytes: number;
@@ -29,7 +31,7 @@ export interface RealtimeLimits {
 export const DEFAULT_LIMITS: RealtimeLimits = {
   maxMessageBytes: 1024 * 1024,
   maxDocBytes: 16 * 1024 * 1024,
-  maxObjects: 5_000,
+  maxObjects: DOC_LIMITS.maxObjects,
   messagesPerSecond: 60,
   messageBurst: 120,
   connectionsPerUser: 10,
