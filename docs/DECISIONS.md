@@ -167,3 +167,46 @@ be enforced without deep inspection of each update, which is out of proportion f
 Decision: membership is re-read from the database every 5 s for each open board, and immediately after any
 API call that changes roles, removes members or deletes the board. A removed member's socket is closed
 (4403); a role change is applied to the live connection and announced to it.
+
+## ADR-027 Web dependencies
+
+Decision: `react` and `react-dom` 19 (UI shell), `vite` and `@vitejs/plugin-react` (build and dev server,
+same-origin proxy to the API), `rbush` (spatial index for hit-testing and viewport culling), `yjs` and `lib0`
+(client side of the sync protocol), and `@playwright/test` (end-to-end tests with two browser contexts).
+All are maintained, MIT licensed except Playwright (Apache-2.0), and pinned by the lockfile. `ws` and
+`@types/*` are dev-only (the seeding client in the performance test and type declarations). No state
+manager, router, CSS framework or canvas library was added: routing is a 20-line hash parser and the
+editor is plain Canvas 2D.
+
+## ADR-028 Document object model
+
+Decision: the document holds one top-level `Y.Map` named `objects`; each entry is a `Y.Map` of primitive
+properties (id, type, x, y, w, h, rotation, z, stroke, fill, strokeWidth, text, fontSize, group, points).
+Concurrent edits to different properties of the same object merge; edits to the same property resolve by
+last-writer-wins. Everything read back goes through `parseObject()` (zod, in `packages/shared`): unknown
+types, non-finite or huge numbers, non-hex colours, oversized text or point lists and entries whose `id`
+differs from their key are ignored, never drawn. This closes the residual risk recorded in ADR-025 on the
+client side.
+
+## ADR-029 Per-user undo and redo
+
+Decision: `Y.UndoManager` tracks only transactions with the local origin, so undo reverts the user's own
+changes and never those of collaborators. Each pointer gesture and each keyboard command is one undo step
+(`stopCapturing()` at gesture boundaries). Viewers never create local transactions.
+
+## ADR-030 Rendering
+
+Decision: Canvas 2D with a dirty-flag `requestAnimationFrame` loop, device-pixel-ratio scaling, viewport
+culling through the spatial index and skipping of sub-pixel objects. Konva was not needed: the performance
+test with 2,000 objects holds the frame budget (see README). All text is drawn with `fillText`; the only
+DOM text input is a `<textarea>` whose value is read as plain text. The freehand preview is local until the
+pointer is released, so a stroke is one object, not hundreds of intermediate updates.
+
+## ADR-031 Development proxy and CSP
+
+Decision: in development Vite serves the app on `localhost:5173` and proxies `/api` and `/ws` to the API,
+so cookies, `Origin` checks and the WebSocket path behave as in production. The strict production CSP for
+the web app is set and verified in phase 7; the app already avoids inline scripts, inline `style`
+attributes on static elements and `innerHTML`. Known exception: the text editor overlay positions itself
+with a computed `style` attribute (CSSOM, allowed by `style-src-attr` only if enabled); phase 7 will move it
+to CSS custom properties set through the CSSOM so `unsafe-inline` is never needed.
