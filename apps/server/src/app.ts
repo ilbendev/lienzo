@@ -1,7 +1,12 @@
 import fastifyCookie from '@fastify/cookie';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Writable } from 'node:stream';
+import { registerAccountRoutes } from './account/routes.js';
+import { requireAuth } from './auth/require-auth.js';
 import { registerAuthRoutes } from './auth/routes.js';
+import { registerBoardRoutes } from './boards/routes.js';
+import { registerInviteRoutes } from './boards/invites.js';
+import { registerMemberRoutes } from './boards/members.js';
 import type { Env } from './config/env.js';
 import type { Db } from './db/client.js';
 import { csrfGuard } from './security/csrf.js';
@@ -34,6 +39,7 @@ export function buildApp({ env, db, logStream }: AppDeps): FastifyInstance {
   });
 
   void app.register(fastifyCookie);
+  app.decorateRequest('userId', '');
   app.addHook('onRequest', csrfGuard(env.ALLOWED_ORIGINS));
   app.addHook('onSend', securityHeaders);
 
@@ -55,6 +61,31 @@ export function buildApp({ env, db, logStream }: AppDeps): FastifyInstance {
       done();
     },
     { prefix: '/api/auth' },
+  );
+
+  const protectedScope = requireAuth({ db, jwtSecret: env.JWT_ACCESS_SECRET });
+  void app.register(
+    (scope, _options, done) => {
+      scope.addHook('preHandler', protectedScope);
+      void scope.register(
+        (boards, _o, next) => {
+          registerBoardRoutes(boards, { db });
+          registerMemberRoutes(boards, { db });
+          next();
+        },
+        { prefix: '/boards' },
+      );
+      registerInviteRoutes(scope, { db });
+      void scope.register(
+        (account, _o, next) => {
+          registerAccountRoutes(account, { db });
+          next();
+        },
+        { prefix: '/account' },
+      );
+      done();
+    },
+    { prefix: '/api' },
   );
 
   return app;

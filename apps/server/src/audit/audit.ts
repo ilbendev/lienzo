@@ -8,7 +8,20 @@ export type AuditEvent =
   | 'login_blocked'
   | 'refresh'
   | 'refresh_reuse_detected'
-  | 'logout';
+  | 'logout'
+  | 'board_created'
+  | 'board_renamed'
+  | 'board_deleted'
+  | 'member_role_changed'
+  | 'member_removed'
+  | 'member_left'
+  | 'invite_created'
+  | 'invite_revoked'
+  | 'invite_redeemed'
+  | 'invite_redeem_failed'
+  | 'invite_redeem_blocked'
+  | 'account_deleted'
+  | 'data_exported';
 
 /** Meta must never contain passwords, tokens or board content. Keep it to short identifiers. */
 export async function recordAudit(
