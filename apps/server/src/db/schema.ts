@@ -64,7 +64,31 @@ export interface BoardInvitesTable {
   revoked_at: Date | null;
 }
 
+export interface YdocStateTable {
+  board_id: string;
+  state: Buffer;
+  updated_at: Auto<Date>;
+}
+
+export interface YdocUpdatesTable {
+  id: Auto<string>;
+  board_id: string;
+  update: Buffer;
+  created_at: Auto<Date>;
+}
+
+export interface WsTicketsTable {
+  id: Auto<string>;
+  token_hash: Buffer;
+  user_id: string;
+  board_id: string;
+  expires_at: Date;
+}
+
 export interface Database {
+  ydoc_state: YdocStateTable;
+  ydoc_updates: YdocUpdatesTable;
+  ws_tickets: WsTicketsTable;
   boards: BoardsTable;
   board_members: BoardMembersTable;
   board_invites: BoardInvitesTable;

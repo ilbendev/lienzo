@@ -21,7 +21,8 @@ export type AuditEvent =
   | 'invite_redeem_failed'
   | 'invite_redeem_blocked'
   | 'account_deleted'
-  | 'data_exported';
+  | 'data_exported'
+  | 'ws_write_denied';
 
 /** Meta must never contain passwords, tokens or board content. Keep it to short identifiers. */
 export async function recordAudit(
