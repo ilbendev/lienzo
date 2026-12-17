@@ -9,3 +9,4 @@ export * from './authz.js';
 export * from './boards.js';
 export * from './realtime.js';
 export * from './objects.js';
+export * from './presence.js';
