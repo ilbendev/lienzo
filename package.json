@@ -18,7 +18,8 @@
     "test": "pnpm -r run test",
     "audit:deps": "pnpm audit --audit-level=high",
     "setup:env": "node scripts/init-env.mjs",
-    "ci:local": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm audit:deps"
+    "ci:local": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm audit:deps",
+    "e2e": "pnpm --filter @lienzo/web e2e"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [
