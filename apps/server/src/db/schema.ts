@@ -85,7 +85,19 @@ export interface WsTicketsTable {
   expires_at: Date;
 }
 
+export interface BoardVersionsTable {
+  id: Auto<string>;
+  board_id: string;
+  created_by: string | null;
+  label: string;
+  auto: Auto<boolean>;
+  object_count: number;
+  data: unknown;
+  created_at: Auto<Date>;
+}
+
 export interface Database {
+  board_versions: BoardVersionsTable;
   ydoc_state: YdocStateTable;
   ydoc_updates: YdocUpdatesTable;
   ws_tickets: WsTicketsTable;
