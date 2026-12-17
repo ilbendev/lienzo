@@ -67,6 +67,11 @@ export class Renderer {
     this.lastStats = { drawn, total: controller.scene.size, ms: performance.now() - t0 };
   }
 
+  /** Draws objects in the current transform, for exports. */
+  drawObjects(objects: readonly BoardObject[]): void {
+    for (const o of objects) this.drawObject(o);
+  }
+
   private drawGrid(w: number, h: number, dpr: number, controller: EditorController): void {
     const { ctx } = this;
     const { zoom, x, y } = controller.camera;

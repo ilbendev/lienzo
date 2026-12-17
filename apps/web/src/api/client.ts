@@ -22,6 +22,15 @@ export interface BoardSummary {
   createdAt: string;
 }
 
+export interface VersionSummary {
+  id: string;
+  label: string;
+  auto: boolean;
+  objectCount: number;
+  createdAt: string;
+  createdBy: string | null;
+}
+
 type Fetch = typeof fetch;
 
 /**
@@ -90,6 +99,14 @@ export class ApiClient {
     });
   redeemInvite = (token: string) =>
     this.request<{ board: { id: string } }>('POST', '/api/invites/redeem', { token });
+  versions = (boardId: string) =>
+    this.request<{ versions: VersionSummary[] }>('GET', `/api/boards/${boardId}/versions`);
+  createVersion = (boardId: string, label: string) =>
+    this.request<unknown>('POST', `/api/boards/${boardId}/versions`, { label });
+  restoreVersion = (boardId: string, versionId: string) =>
+    this.request<undefined>('POST', `/api/boards/${boardId}/versions/${versionId}/restore`);
+  deleteVersion = (boardId: string, versionId: string) =>
+    this.request<undefined>('DELETE', `/api/boards/${boardId}/versions/${versionId}`);
   wsTicket = (boardId: string) =>
     this.request<{ ticket: string; role: Role }>('POST', `/api/boards/${boardId}/ws-ticket`);
 }

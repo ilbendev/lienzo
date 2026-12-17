@@ -3,7 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type Role, type User } from '../api/client.js';
 import type { SyncStatus } from '../sync/provider.js';
 import type { Tool } from '../editor/controller.js';
+import { exportPng, download } from '../editor/export-png.js';
+import { exportSvg } from '../editor/export-svg.js';
 import { EditorCanvas } from './EditorCanvas.js';
+import { HistoryPanel } from './HistoryPanel.js';
 import { SharePanel } from './SharePanel.js';
 import { TextEditor } from './TextEditor.js';
 import { useEditor, type EditorBundle } from './useEditor.js';
@@ -71,6 +74,7 @@ function BoardView({
   );
   const [name, setName] = useState('');
   const [sharing, setSharing] = useState(false);
+  const [history, setHistory] = useState(false);
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -122,6 +126,14 @@ function BoardView({
             </li>
           ))}
         </ul>
+        <button
+          type="button"
+          onClick={() => {
+            setHistory(true);
+          }}
+        >
+          Historial
+        </button>
         {role === 'owner' && (
           <button
             type="button"
@@ -266,6 +278,24 @@ function BoardView({
             />
           ))}
         </span>
+        <button
+          type="button"
+          onClick={() => {
+            download(new Blob([exportSvg(scene.all())], { type: 'image/svg+xml' }), `${name}.svg`);
+          }}
+        >
+          Exportar SVG
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            void exportPng(scene.all()).then((blob) => {
+              if (blob) download(blob, `${name}.png`);
+            });
+          }}
+        >
+          Exportar PNG
+        </button>
         <label className="inline-label">
           Grosor
           <select
@@ -302,6 +332,15 @@ function BoardView({
             onDone={() => {
               controller.editingId = null;
               setTick((t) => t + 1);
+            }}
+          />
+        )}
+        {history && role && (
+          <HistoryPanel
+            boardId={boardId}
+            role={role}
+            onClose={() => {
+              setHistory(false);
             }}
           />
         )}
