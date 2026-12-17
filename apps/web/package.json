@@ -5,9 +5,27 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "vite build",
+    "e2e": "playwright test"
   },
   "dependencies": {
-    "@lienzo/shared": "workspace:*"
+    "@lienzo/shared": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "yjs": "13.6.33",
+    "rbush": "4.0.1",
+    "lib0": "0.2.121"
+  },
+  "devDependencies": {
+    "vite": "8.4.4",
+    "@vitejs/plugin-react": "6.3.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/rbush": "4.0.0",
+    "@playwright/test": "1.66.0",
+    "ws": "8.23.3",
+    "@types/ws": "8.18.2"
   }
 }
