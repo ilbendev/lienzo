@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "lib0": "0.2.121"
   }
 }
