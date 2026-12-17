@@ -13,6 +13,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./infra/postgres/grants.sql:/grants.sql:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres -d lienzo']
       interval: 5s
