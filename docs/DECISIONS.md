@@ -69,3 +69,34 @@ pnpm is run through `npx pnpm@12.29.0` where it is not installed.
 All MIT-licensed, exact versions, lockfile committed: `typescript`, `eslint`, `@eslint/js`,
 `typescript-eslint`, `prettier`, `husky`, `lint-staged`, `vitest`, `@types/node`, `zod`.
 Secret scanning uses the `gitleaks` container image, pinned by tag.
+
+## ADR-014 Phase 1 dependencies
+
+All MIT, exact versions, lockfile committed. `fastify` (HTTP server, built-in pino logging with
+redaction), `@fastify/cookie` (cookie parsing/serialisation), `kysely` + `pg` (parameterised SQL,
+ADR-005), `argon2` (ADR-007), `jose` (JWT signing and verification; chosen over hand-written HMAC
+code so algorithm confusion and claim checks are handled by a maintained library), `pino` (logging),
+`tsx` (dev runner). `kysely` is pinned to 0.29.9 rather than 0.29.10: the newest release was less
+than a day old and pnpm's release-age policy is left on. `argon2` and `esbuild` are the only
+packages allowed to run install scripts (`allowBuilds` in `pnpm-workspace.yaml`).
+
+## ADR-015 Refresh rotation: strict reuse detection
+
+Decision: presenting an already-rotated refresh token revokes its whole family, with no grace window.
+Consequence: two browser tabs refreshing at the same instant can log the user out. The web client
+must serialise refreshes (one in-flight refresh, shared by all callers). Tokens also carry an absolute
+30-day family lifetime so a stolen session cannot be renewed forever.
+
+## ADR-016 Access token is stateless
+
+Decision: the 10-minute access JWT is verified by signature and claims only, with no database lookup.
+Consequence: a revoked session or deleted account stays valid for up to 10 minutes on plain REST
+calls. Real-time connections (phase 3) re-check membership against the database periodically, which
+is where revocation must be fast.
+
+## ADR-017 Registration reveals whether an email exists
+
+Decision: duplicate registration answers a generic 409 and costs the same as a success (the password
+is hashed first), but the 409 still tells the caller the address is taken. Without email verification
+this cannot be hidden. It is bounded by per-IP and per-address registration limits. Login, which is
+the high-value oracle, is fully uniform in status, body and timing.
