@@ -40,13 +40,15 @@ export async function until(
 }
 
 export interface ClientOptions {
+  /** Reuse a document, to model a client that goes offline and comes back with its edits. */
+  doc?: Y.Doc;
   origin?: string | null;
   autoPong?: boolean;
 }
 
 /** A minimal Yjs client speaking the real wire protocol. */
 export class TestClient {
-  readonly doc = new Y.Doc();
+  readonly doc: Y.Doc;
   readonly ws: WebSocket;
   role: string | null = null;
   closed: { code: number; reason: string } | null = null;
@@ -55,6 +57,7 @@ export class TestClient {
   presence: ServerPresence[] = [];
 
   constructor(url: string, options: ClientOptions = {}) {
+    this.doc = options.doc ?? new Y.Doc();
     const origin = options.origin === undefined ? ORIGIN : options.origin;
     this.ws = new WebSocket(url, {
       ...(origin ? { origin } : {}),
