@@ -1,0 +1,13 @@
+{
+  "name": "@lienzo/web",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lienzo/shared": "workspace:*"
+  }
+}
