@@ -1,7 +1,11 @@
 import type { AddressInfo } from 'node:net';
 import {
   decodeMessage,
+  encodePresence,
   encodeSyncStep1,
+  parseServerPresence,
+  type ClientPresence,
+  type ServerPresence,
   encodeSyncStep2,
   encodeUpdate,
   WS_PATH,
@@ -48,6 +52,7 @@ export class TestClient {
   closed: { code: number; reason: string } | null = null;
   rejectedStatus: number | null = null;
   texts: Record<string, unknown>[] = [];
+  presence: ServerPresence[] = [];
 
   constructor(url: string, options: ClientOptions = {}) {
     const origin = options.origin === undefined ? ORIGIN : options.origin;
@@ -76,7 +81,11 @@ export class TestClient {
         return;
       }
       const message = decodeMessage(data);
-      if (message.kind !== 'sync') return;
+      if (message.kind === 'awareness') {
+        const parsed = parseServerPresence(message.payload);
+        if (parsed) this.presence.push(parsed);
+        return;
+      }
       if (message.sync === 'step1') {
         this.ws.send(encodeSyncStep2(Y.encodeStateAsUpdate(this.doc, message.payload)));
       } else {
@@ -106,6 +115,10 @@ export class TestClient {
 
   hello(ticket: string): void {
     this.ws.send(JSON.stringify({ ticket }));
+  }
+
+  announce(presence: ClientPresence): void {
+    this.ws.send(encodePresence(presence));
   }
 
   raw(data: Uint8Array | string): void {
