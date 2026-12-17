@@ -5,6 +5,7 @@ import { inject } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { loadEnv, type Env } from '../src/config/env.js';
 import { createDb, type Db } from '../src/db/client.js';
+import type { RealtimeLimits } from '../src/realtime/config.js';
 
 export const ORIGIN = 'http://localhost:5173';
 export const STRONG_PASSWORD = 'correct horse battery staple 42';
@@ -17,7 +18,10 @@ export interface TestApp {
   close: () => Promise<void>;
 }
 
-export async function makeApp(overrides: Record<string, string> = {}): Promise<TestApp> {
+export async function makeApp(
+  overrides: Record<string, string> = {},
+  limits: Partial<RealtimeLimits> = {},
+): Promise<TestApp> {
   const env = loadEnv({
     NODE_ENV: 'test',
     DATABASE_URL: inject('appDbUrl'),
@@ -34,7 +38,7 @@ export async function makeApp(overrides: Record<string, string> = {}): Promise<T
     },
   });
   const db = createDb(env.DATABASE_URL, 5);
-  const app = buildApp({ env, db, logStream });
+  const app = buildApp({ env, db, logStream, limits });
   await app.ready();
   return {
     app,
