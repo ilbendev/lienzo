@@ -7,3 +7,4 @@ export const ROLES: readonly Role[] = roleSchema.options;
 export * from './auth.js';
 export * from './authz.js';
 export * from './boards.js';
+export * from './realtime.js';
