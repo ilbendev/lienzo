@@ -1,19 +1,22 @@
-import type { ColumnType, Generated } from 'kysely';
+import type { ColumnType } from 'kysely';
+
+/** A column the database fills in when the insert omits it. */
+type Auto<T> = ColumnType<T, T | undefined, T>;
 
 export interface UsersTable {
-  id: Generated<string>;
+  id: Auto<string>;
   email: string;
   display_name: string;
   password_hash: string;
-  created_at: Generated<Date>;
+  created_at: Auto<Date>;
 }
 
 export interface RefreshTokensTable {
-  id: Generated<string>;
+  id: Auto<string>;
   user_id: string;
   family_id: string;
   token_hash: Buffer;
-  created_at: Generated<Date>;
+  created_at: Auto<Date>;
   expires_at: Date;
   family_expires_at: Date;
   used_at: Date | null;
@@ -25,12 +28,12 @@ export interface AuthThrottleTable {
   failures: number;
   window_start: Date;
   locked_until: Date | null;
-  updated_at: Generated<Date>;
+  updated_at: Auto<Date>;
 }
 
 export interface AuditLogTable {
-  id: Generated<string>;
-  at: Generated<Date>;
+  id: Auto<string>;
+  at: Auto<Date>;
   event: string;
   user_id: string | null;
   ip: string | null;

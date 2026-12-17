@@ -30,7 +30,7 @@ CREATE TABLE auth_throttle (
 );
 
 CREATE TABLE audit_log (
-  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id bigserial PRIMARY KEY,
   at timestamptz NOT NULL DEFAULT now(),
   event text NOT NULL,
   user_id uuid,
