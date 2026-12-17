@@ -40,7 +40,34 @@ export interface AuditLogTable {
   meta: ColumnType<Record<string, unknown>, string, string>;
 }
 
+export interface BoardsTable {
+  id: Auto<string>;
+  name: string;
+  created_at: Auto<Date>;
+}
+
+export interface BoardMembersTable {
+  board_id: string;
+  user_id: string;
+  role: string;
+  created_at: Auto<Date>;
+}
+
+export interface BoardInvitesTable {
+  id: Auto<string>;
+  board_id: string;
+  token_hash: Buffer;
+  role: string;
+  created_by: string;
+  created_at: Auto<Date>;
+  expires_at: Date;
+  revoked_at: Date | null;
+}
+
 export interface Database {
+  boards: BoardsTable;
+  board_members: BoardMembersTable;
+  board_invites: BoardInvitesTable;
   users: UsersTable;
   refresh_tokens: RefreshTokensTable;
   auth_throttle: AuthThrottleTable;
