@@ -232,3 +232,39 @@ tells the user that edits continue locally. The sync provider listens for the br
 `online` events, so a dropped network is noticed at once and a returning one reconnects without waiting
 for the backoff timer. Local edits made while offline stay in the document and are exchanged by the sync
 handshake. The full offline and reconnection test matrix belongs to phase 6.
+
+## ADR-034 Versions and restore
+
+Decision: a version is a JSON snapshot of the board's objects in `board_versions` (jsonb), not a raw
+Yjs update. The server builds it from the live document through `parseObject`, so invalid entries are
+never stored, and on restore the data is validated again before it touches the document. Restore is an
+ordinary Yjs transaction that makes the live objects equal to the snapshot (deleting extras, updating
+changed properties), so connected clients receive it as a normal update and the CRDT history is kept.
+Before every restore the current state is saved as an automatic "Antes de restaurar" version, so a
+restore can itself be undone. Roles: every member can list, editors and owners can create, only the owner
+can restore or delete. A version id is always looked up together with the board id from the URL.
+Limit: 30 per board; when full, the oldest automatic one is dropped, and if all are named the request is
+refused (409). An automatic snapshot is also taken when the last person leaves a changed board, at most
+one per 10 minutes. Versions are deleted with the board; the author link is nulled when an account is
+erased. Consequence: a snapshot restores objects, not the CRDT's internal history.
+
+## ADR-035 Exports
+
+Decision: SVG and PNG are produced in the browser from the validated scene, covering the whole board
+rather than the viewport. The SVG builder only ever emits numbers formatted by one helper, colours that
+match `^#[0-9a-f]{6}$` (otherwise a default) and text passed through an XML escaper that also removes
+characters illegal in XML. It uses a fixed set of elements and attributes and no ids, links, styles,
+scripts or foreign content; a test enforces that allow-list on hostile input. PNG reuses the on-screen
+renderer on an off-screen canvas capped at 8192 px per side. File names are reduced to letters, digits,
+`_` and `-`. Text width in the SVG uses an average glyph advance, so line breaks can differ slightly from
+the canvas.
+
+## ADR-036 Offline editing and reconnection
+
+Decision: no separate offline queue. Edits made while disconnected live in the local Yjs document, and the
+state-vector handshake on reconnect sends exactly what the server is missing and fetches what the client
+is missing, so concurrent offline edits from several people merge without loss. The provider retries with
+jittered exponential backoff (capped at 10 s), reconnects immediately when the browser reports it is
+online again, and fetches a fresh one-time ticket for every attempt. Limitation: edits live only in memory,
+so closing the tab while offline loses them (IndexedDB persistence was not added: it would put board
+content in browser storage, which needs its own threat review).

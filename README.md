@@ -27,7 +27,10 @@ npx pnpm@12.29.0 e2e
 The suite covers real-time collaboration between two users, per-user undo, persistence after reload, a
 read-only viewer, and a frame-time check with 2,000 objects (p95 under 20 ms while panning and zooming;
 headless browsers cap frames at the display refresh rate, so the figure shows the budget holds, not the
-renderer's raw ceiling). The e2e run is not part of the GitHub workflow yet.
+renderer's raw ceiling). The e2e run is not part of the GitHub workflow yet. If port 3000 is taken, set `LIENZO_API_PORT` (for example `3100`) before running it.
+
+Other e2e scenarios: presence and connection state, offline edits that merge after reconnecting, saving and
+restoring versions, and SVG and PNG export.
 
 ### Editor shortcuts
 
