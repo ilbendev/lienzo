@@ -210,3 +210,25 @@ the web app is set and verified in phase 7; the app already avoids inline script
 attributes on static elements and `innerHTML`. Known exception: the text editor overlay positions itself
 with a computed `style` attribute (CSSOM, allowed by `style-src-attr` only if enabled); phase 7 will move it
 to CSS custom properties set through the CSSOM so `unsafe-inline` is never needed.
+
+## ADR-032 Presence protocol
+
+Decision: presence travels in the existing awareness frame as small JSON (no `y-protocols` dependency).
+A client may send only `{color, cursor}`: the colour must be one of the palette values and the cursor is
+`null` or two finite numbers within the coordinate limit. Any other shape, extra field, invalid UTF-8 or
+payload over 512 bytes closes the connection with 1007. Identity is stamped by the server: the relayed
+peer carries the account's display name (read from the database, trimmed, control characters removed, 40
+characters at most), the user id and a random per-connection id. A client therefore cannot impersonate
+another person, which is stricter than only validating a name it chooses. Presence is relayed only to
+connections of the same board, is never persisted and is sent as a snapshot to late joiners; a `leave` is
+broadcast when a socket closes for any reason, including revocation. Viewers may show a cursor: presence
+is not a document write. The client throttles cursor updates to about 20 per second and the existing
+per-connection token bucket still bounds floods.
+
+## ADR-033 Connection state in the browser
+
+Decision: the status bar shows connecting, online, offline and no-access states, and an offline banner
+tells the user that edits continue locally. The sync provider listens for the browser's `offline` and
+`online` events, so a dropped network is noticed at once and a returning one reconnects without waiting
+for the backoff timer. Local edits made while offline stay in the document and are exchanged by the sync
+handshake. The full offline and reconnection test matrix belongs to phase 6.
