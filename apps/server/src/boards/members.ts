@@ -9,7 +9,10 @@ interface MemberParams {
   userId: string;
 }
 
-export function registerMemberRoutes(app: FastifyInstance, deps: { db: Db }): void {
+export function registerMemberRoutes(
+  app: FastifyInstance,
+  deps: { db: Db; onMembershipChange: (boardId: string) => Promise<void> },
+): void {
   const { db } = deps;
 
   app.get<{ Params: { boardId: string } }>('/:boardId/members', async (request, reply) => {
@@ -61,6 +64,7 @@ export function registerMemberRoutes(app: FastifyInstance, deps: { db: Db }): vo
         to: parsed.data.role,
       },
     });
+    await deps.onMembershipChange(request.params.boardId).catch(() => undefined);
     return reply.code(204).send();
   });
 
@@ -92,6 +96,7 @@ export function registerMemberRoutes(app: FastifyInstance, deps: { db: Db }): vo
       ip: request.ip,
       meta: { boardId, target: userId },
     });
+    await deps.onMembershipChange(boardId).catch(() => undefined);
     return reply.code(204).send();
   });
 }

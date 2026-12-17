@@ -9,6 +9,9 @@ import { registerInviteRoutes } from './boards/invites.js';
 import { registerMemberRoutes } from './boards/members.js';
 import type { Env } from './config/env.js';
 import type { Db } from './db/client.js';
+import { DEFAULT_LIMITS, type RealtimeLimits } from './realtime/config.js';
+import { registerRealtimeRoutes } from './realtime/routes.js';
+import { attachRealtime } from './realtime/server.js';
 import { csrfGuard } from './security/csrf.js';
 import { securityHeaders } from './security/headers.js';
 
@@ -17,9 +20,11 @@ export interface AppDeps {
   db: Db;
   /** Lets tests capture log output. */
   logStream?: Writable;
+  /** Overrides for the realtime limits; tests lower them to exercise the guards quickly. */
+  limits?: Partial<RealtimeLimits>;
 }
 
-export function buildApp({ env, db, logStream }: AppDeps): FastifyInstance {
+export function buildApp({ env, db, logStream, limits: limitOverrides }: AppDeps): FastifyInstance {
   const app = Fastify({
     logger: {
       level: env.LOG_LEVEL,
@@ -38,6 +43,7 @@ export function buildApp({ env, db, logStream }: AppDeps): FastifyInstance {
     bodyLimit: 16 * 1024,
   });
 
+  const limits: RealtimeLimits = { ...DEFAULT_LIMITS, ...limitOverrides };
   void app.register(fastifyCookie);
   app.decorateRequest('userId', '');
   app.addHook('onRequest', csrfGuard(env.ALLOWED_ORIGINS));
@@ -63,14 +69,26 @@ export function buildApp({ env, db, logStream }: AppDeps): FastifyInstance {
     { prefix: '/api/auth' },
   );
 
+  const realtime = attachRealtime(app, { db, env, limits });
+  app.addHook('onClose', async () => {
+    await realtime.close();
+  });
+
   const protectedScope = requireAuth({ db, jwtSecret: env.JWT_ACCESS_SECRET });
   void app.register(
     (scope, _options, done) => {
       scope.addHook('preHandler', protectedScope);
       void scope.register(
         (boards, _o, next) => {
-          registerBoardRoutes(boards, { db });
-          registerMemberRoutes(boards, { db });
+          registerBoardRoutes(boards, {
+            db,
+            onMembershipChange: (boardId: string) => realtime.revalidateBoard(boardId),
+          });
+          registerMemberRoutes(boards, {
+            db,
+            onMembershipChange: (boardId: string) => realtime.revalidateBoard(boardId),
+          });
+          registerRealtimeRoutes(boards, { db, limits });
           next();
         },
         { prefix: '/boards' },

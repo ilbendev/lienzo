@@ -8,7 +8,10 @@ interface BoardParams {
   boardId: string;
 }
 
-export function registerBoardRoutes(app: FastifyInstance, deps: { db: Db }): void {
+export function registerBoardRoutes(
+  app: FastifyInstance,
+  deps: { db: Db; onMembershipChange: (boardId: string) => Promise<void> },
+): void {
   const { db } = deps;
 
   app.post('/', async (request, reply) => {
@@ -104,6 +107,8 @@ export function registerBoardRoutes(app: FastifyInstance, deps: { db: Db }): voi
     const role = await authorize(db, request, reply, request.params.boardId, 'board:delete');
     if (!role) return reply;
     await db.deleteFrom('boards').where('id', '=', request.params.boardId).execute();
+    // Close open sockets right away; the periodic check is only the backstop.
+    await deps.onMembershipChange(request.params.boardId).catch(() => undefined);
     await recordAudit(db, {
       event: 'board_deleted',
       userId: request.userId,
