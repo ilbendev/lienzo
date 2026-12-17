@@ -96,6 +96,8 @@ export class EditorController {
   editingId: string | null = null;
   style: Style = { stroke: DEFAULT_STROKE, fill: null, strokeWidth: 2 };
   onChange: (() => void) | null = null;
+  /** Pointer position in world coordinates, or null when it leaves the canvas. */
+  onCursor: ((world: Vec | null) => void) | null = null;
   private gesture: Gesture = { kind: 'idle' };
   private spaceHeld = false;
 
@@ -273,10 +275,15 @@ export class EditorController {
     this.tool = 'select';
   }
 
+  pointerLeave(): void {
+    this.onCursor?.(null);
+  }
+
   pointerMove(p: PointerInput): void {
     const g = this.gesture;
-    if (g.kind === 'idle') return;
     const world = screenToWorld(this.camera, p);
+    this.onCursor?.(world);
+    if (g.kind === 'idle') return;
     switch (g.kind) {
       case 'pan':
         this.camera = {

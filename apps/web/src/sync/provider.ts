@@ -2,12 +2,17 @@ import {
   WS_CLOSE,
   WS_PATH,
   decodeMessage,
+  encodePresence,
   encodeSyncStep1,
   encodeSyncStep2,
   encodeUpdate,
+  parseServerPresence,
+  PALETTE,
+  type ClientPresence,
 } from '@lienzo/shared';
 import * as Y from 'yjs';
 import type { Role } from '../api/client.js';
+import { PeerStore } from './peers.js';
 
 export type SyncStatus = 'connecting' | 'online' | 'offline' | 'forbidden';
 
@@ -17,6 +22,8 @@ export interface ProviderOptions {
   url?: string;
   onStatus: (status: SyncStatus) => void;
   onRole: (role: Role) => void;
+  /** Colour for this tab's cursor. */
+  color?: string;
 }
 
 const ORIGIN = 'remote';
@@ -31,21 +38,44 @@ export class SyncProvider {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private stopped = false;
   private readonly url: string;
+  readonly peers = new PeerStore();
+  private cursor: { x: number; y: number } | null = null;
+  private lastSent = 0;
+  private pending: ReturnType<typeof setTimeout> | null = null;
+  private readonly color: string;
 
   constructor(private readonly opts: ProviderOptions) {
     this.url =
       opts.url ?? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${WS_PATH}`;
+    this.color = opts.color ?? PALETTE[Math.floor(Math.random() * 5) + 1] ?? '#1971c2';
     opts.doc.on('update', this.onLocalUpdate);
   }
 
   start(): void {
+    window.addEventListener('offline', this.onNetworkLost);
+    window.addEventListener('online', this.onNetworkBack);
     void this.connect();
   }
 
+  /** A dead network is noticed immediately instead of after the heartbeat timeout. */
+  private readonly onNetworkLost = (): void => {
+    this.ws?.close(4000, 'offline');
+  };
+
+  private readonly onNetworkBack = (): void => {
+    if (this.ready || this.isStopped()) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.attempts = 0;
+    void this.connect();
+  };
+
   destroy(): void {
     this.stopped = true;
+    window.removeEventListener('offline', this.onNetworkLost);
+    window.removeEventListener('online', this.onNetworkBack);
     this.opts.doc.off('update', this.onLocalUpdate);
     if (this.timer) clearTimeout(this.timer);
+    if (this.pending) clearTimeout(this.pending);
     this.ws?.close(1000);
   }
 
@@ -84,6 +114,7 @@ export class SyncProvider {
     };
     ws.onclose = (event) => {
       this.ready = false;
+      this.peers.clear();
       if (this.stopped) return;
       if (event.code === WS_CLOSE.forbidden) {
         this.opts.onStatus('forbidden');
@@ -107,6 +138,7 @@ export class SyncProvider {
         this.opts.onRole(msg.role);
         this.opts.onStatus('online');
         ws.send(encodeSyncStep1(Y.encodeStateVector(doc)));
+        this.sendPresence();
       } else if (msg.type === 'role' && msg.role) {
         this.opts.onRole(msg.role);
       }
@@ -119,12 +151,34 @@ export class SyncProvider {
       ws.close(WS_CLOSE.badMessage);
       return;
     }
-    if (message.kind !== 'sync') return;
+    if (message.kind === 'awareness') {
+      // Remote presence is untrusted input like everything else: ignore what does not validate.
+      const presence = parseServerPresence(message.payload);
+      if (presence) this.peers.apply(presence);
+      return;
+    }
     if (message.sync === 'step1') {
       ws.send(encodeSyncStep2(Y.encodeStateAsUpdate(doc, message.payload)));
     } else {
       Y.applyUpdate(doc, message.payload, ORIGIN);
     }
+  }
+
+  /** Reports the local pointer (world coordinates), at most about 20 times a second. */
+  setCursor(cursor: { x: number; y: number } | null): void {
+    this.cursor = cursor;
+    const wait = 50 - (Date.now() - this.lastSent);
+    if (wait <= 0) this.sendPresence();
+    else this.pending ??= setTimeout(() => this.sendPresence(), wait);
+  }
+
+  private sendPresence(): void {
+    if (this.pending) clearTimeout(this.pending);
+    this.pending = null;
+    if (this.ws?.readyState !== WebSocket.OPEN || !this.ready) return;
+    const presence: ClientPresence = { color: this.color, cursor: this.cursor };
+    this.lastSent = Date.now();
+    this.ws.send(encodePresence(presence));
   }
 
   private scheduleRetry(): void {

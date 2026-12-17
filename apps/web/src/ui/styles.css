@@ -256,3 +256,83 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+.people {
+  display: flex;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+.people li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.dot.c1e1e1e {
+  background: #1e1e1e;
+}
+.dot.ce03131 {
+  background: #e03131;
+}
+.dot.cf08c00 {
+  background: #f08c00;
+}
+.dot.c2f9e44 {
+  background: #2f9e44;
+}
+.dot.c1971c2 {
+  background: #1971c2;
+}
+.dot.c9c36b5 {
+  background: #9c36b5;
+}
+.dot.cffffff {
+  background: #ffffff;
+  border: 1px solid #868e96;
+}
+.dot.cffd43b {
+  background: #ffd43b;
+}
+.conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.conn::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #868e96;
+}
+.conn[data-status='online']::before {
+  background: #2f9e44;
+}
+.conn[data-status='offline']::before,
+.conn[data-status='forbidden']::before {
+  background: #e03131;
+}
+.conn[data-status='connecting']::before {
+  background: #f08c00;
+}
+.banner {
+  margin: 0;
+  padding: 6px 12px;
+  background: #fff3bf;
+  border-bottom: 1px solid #f08c00;
+}
+.stage .banner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 4;
+}

@@ -1,4 +1,5 @@
 import { DEFAULT_STICKY, type BoardObject } from '@lienzo/shared';
+import type { Peer } from '@lienzo/shared';
 import type { EditorController } from './controller.js';
 import {
   drawPolyline,
@@ -27,7 +28,13 @@ export class Renderer {
 
   constructor(private readonly ctx: CanvasRenderingContext2D) {}
 
-  render(controller: EditorController, cssWidth: number, cssHeight: number, dpr: number): void {
+  render(
+    controller: EditorController,
+    cssWidth: number,
+    cssHeight: number,
+    dpr: number,
+    peers: readonly Peer[] = [],
+  ): void {
     const t0 = performance.now();
     const { ctx } = this;
     const cam = controller.camera;
@@ -56,6 +63,7 @@ export class Renderer {
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.drawOverlay(controller);
+    this.drawPeers(controller, peers, cssWidth, cssHeight);
     this.lastStats = { drawn, total: controller.scene.size, ms: performance.now() - t0 };
   }
 
@@ -214,6 +222,39 @@ export class Renderer {
     const frame = controller.frame();
     if (!frame) return;
     this.drawFrame(controller, frame);
+  }
+
+  /** Remote cursors with their names; names are text, drawn with fillText. */
+  private drawPeers(
+    controller: EditorController,
+    peers: readonly Peer[],
+    width: number,
+    height: number,
+  ): void {
+    const { ctx } = this;
+    ctx.font = `12px ${FONT}`;
+    ctx.textBaseline = 'middle';
+    for (const peer of peers) {
+      if (!peer.cursor) continue;
+      const s = worldToScreen(controller.camera, peer.cursor);
+      if (s.x < -20 || s.y < -20 || s.x > width + 20 || s.y > height + 20) continue;
+      ctx.fillStyle = peer.color;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x + 4, s.y + 16);
+      ctx.lineTo(s.x + 8.5, s.y + 11);
+      ctx.lineTo(s.x + 15, s.y + 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      const w = ctx.measureText(peer.name).width + 10;
+      ctx.fillStyle = peer.color;
+      ctx.fillRect(s.x + 12, s.y + 16, w, 18);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(peer.name, s.x + 17, s.y + 25);
+    }
   }
 
   private drawFrame(controller: EditorController, frame: Frame): void {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import type { EditorController, PointerInput } from '../editor/controller.js';
+import type { PeerStore } from '../sync/peers.js';
 import { Renderer } from '../editor/renderer.js';
 
 const isEditable = (t: EventTarget | null): boolean =>
@@ -11,9 +12,11 @@ const isEditable = (t: EventTarget | null): boolean =>
 
 export function EditorCanvas({
   controller,
+  peers,
   onFrame,
 }: {
   controller: EditorController;
+  peers: PeerStore;
   /** Called after each repaint, with the time spent drawing. */
   onFrame?: (ms: number) => void;
 }) {
@@ -31,6 +34,7 @@ export function EditorCanvas({
       dirty.current = true;
     };
     controller.onChange = request;
+    const unsubscribe = peers.subscribe(request);
     controller.scene.onChange = () => {
       controller.pruneSelection();
       request();
@@ -52,7 +56,7 @@ export function EditorCanvas({
       if (dirty.current) {
         dirty.current = false;
         const { w, h, dpr } = size.current;
-        renderer.render(controller, w, h, dpr);
+        renderer.render(controller, w, h, dpr, peers.all());
         onFrame?.(renderer.lastStats.ms);
       }
       raf = requestAnimationFrame(loop);
@@ -88,9 +92,10 @@ export function EditorCanvas({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       controller.onChange = null;
+      unsubscribe();
       controller.scene.onChange = null;
     };
-  }, [controller, onFrame]);
+  }, [controller, peers, onFrame]);
 
   const toInput = (e: ReactPointerEvent<HTMLCanvasElement>): PointerInput => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -120,6 +125,9 @@ export function EditorCanvas({
       }}
       onPointerUp={() => {
         controller.pointerUp();
+      }}
+      onPointerLeave={() => {
+        controller.pointerLeave();
       }}
       onPointerCancel={() => {
         controller.pointerUp();

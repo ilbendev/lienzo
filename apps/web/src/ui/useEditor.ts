@@ -5,12 +5,14 @@ import { api, type Role } from '../api/client.js';
 import { Actions, createHistory } from '../editor/actions.js';
 import { EditorController } from '../editor/controller.js';
 import { Scene } from '../editor/scene.js';
+import type { PeerStore } from '../sync/peers.js';
 import { SyncProvider, type SyncStatus } from '../sync/provider.js';
 
 export interface EditorBundle {
   controller: EditorController;
   scene: Scene;
   actions: Actions;
+  peers: PeerStore;
 }
 
 export interface EditorState {
@@ -45,7 +47,10 @@ export function useEditor(boardId: string): EditorState {
         actions.writable = r !== 'viewer';
       },
     });
-    setEditor({ controller, scene, actions });
+    controller.onCursor = (world) => {
+      provider.setCursor(world);
+    };
+    setEditor({ controller, scene, actions, peers: provider.peers });
     provider.start();
     return () => {
       provider.destroy();

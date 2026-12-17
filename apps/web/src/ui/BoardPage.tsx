@@ -60,7 +60,15 @@ function BoardView({
   status: SyncStatus;
   role: Role | null;
 }) {
-  const { controller, scene, actions } = editor;
+  const { controller, scene, actions, peers } = editor;
+  const [people, setPeople] = useState(peers.people());
+  useEffect(
+    () =>
+      peers.subscribe(() => {
+        setPeople(peers.people());
+      }),
+    [peers],
+  );
   const [name, setName] = useState('');
   const [sharing, setSharing] = useState(false);
   const [, setTick] = useState(0);
@@ -102,7 +110,18 @@ function BoardView({
       <header className="topbar">
         <a href="#/">← Tableros</a>
         <h1>{name}</h1>
-        <span className="muted">{user.displayName}</span>
+        <ul className="people" aria-label="Participantes conectados" data-testid="people">
+          <li>
+            <span className="dot c1e1e1e" aria-hidden="true" />
+            {user.displayName} (tú)
+          </li>
+          {people.map((p) => (
+            <li key={p.userId}>
+              <span className={`dot c${p.color.slice(1)}`} aria-hidden="true" />
+              {p.name}
+            </li>
+          ))}
+        </ul>
         {role === 'owner' && (
           <button
             type="button"
@@ -266,7 +285,14 @@ function BoardView({
       </div>
 
       <div className="stage">
-        <EditorCanvas controller={controller} onFrame={onFrame} />
+        {(status === 'offline' || status === 'forbidden') && (
+          <p className="banner" role="alert">
+            {status === 'offline'
+              ? 'Sin conexión. Puedes seguir editando: los cambios se sincronizarán al reconectar.'
+              : 'Ya no tienes acceso a este tablero.'}
+          </p>
+        )}
+        <EditorCanvas controller={controller} peers={peers} onFrame={onFrame} />
         {editingId && !readOnly && (
           <TextEditor
             key={editingId}
@@ -290,7 +316,7 @@ function BoardView({
       </div>
 
       <footer className="statusbar">
-        <span role="status" data-testid="connection" data-status={status}>
+        <span className="conn" role="status" data-testid="connection" data-status={status}>
           {STATUS_LABEL[status]}
         </span>
         <span data-testid="object-count">Objetos: {scene.size}</span>
