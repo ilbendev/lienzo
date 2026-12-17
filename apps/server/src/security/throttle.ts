@@ -14,6 +14,7 @@ export const POLICIES = {
   loginAccount: { threshold: 5, windowSec: 900, baseLockSec: 30, maxLockSec: 900 },
   loginIp: { threshold: 20, windowSec: 900, baseLockSec: 30, maxLockSec: 900 },
   registerAccount: { threshold: 3, windowSec: 3600, baseLockSec: 600, maxLockSec: 3600 },
+  inviteRedeemIp: { threshold: 10, windowSec: 900, baseLockSec: 60, maxLockSec: 900 },
   registerIp: { threshold: 10, windowSec: 3600, baseLockSec: 300, maxLockSec: 3600 },
 } as const satisfies Record<string, ThrottlePolicy>;
 
