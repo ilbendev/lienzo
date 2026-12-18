@@ -20,5 +20,42 @@ services:
       timeout: 3s
       retries: 10
 
+  # One-shot: applies the schema with the migrator role, then exits. The app never sees that password.
+  migrate:
+    build: .
+    image: lienzo:local
+    command: ['node', 'dist/migrate.mjs']
+    environment:
+      MIGRATION_DATABASE_URL: postgres://lienzo_migrator:${MIGRATOR_PASSWORD:?run "pnpm setup:env" first}@db:5432/lienzo
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+  app:
+    image: lienzo:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      ALLOWED_ORIGINS: http://localhost:${APP_PORT:-3000}
+      DATABASE_URL: postgres://lienzo_app:${APP_PASSWORD:?run "pnpm setup:env" first}@db:5432/lienzo
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?run "pnpm setup:env" first}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
 volumes:
   pgdata:
