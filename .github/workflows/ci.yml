@@ -41,3 +41,18 @@ jobs:
       - run: pnpm audit:deps
       - name: Secret scan
         run: docker run --rm -v "$PWD:/repo" -w /repo zricethezav/gitleaks:v8.30.1 git --redact --no-banner
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build -t lienzo:ci .
+      - name: Vulnerability scan (fails on fixable high or critical findings)
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.2
+          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress lienzo:ci
+      - name: Runs as non-root
+        run: test "$(docker run --rm lienzo:ci id -u)" != "0"
