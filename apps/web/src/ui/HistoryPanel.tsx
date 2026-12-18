@@ -75,7 +75,13 @@ export function HistoryPanel({
   };
 
   return (
-    <section className="panel" aria-label="Historial de versiones">
+    <section
+      className="panel"
+      aria-label="Historial de versiones"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+      }}
+    >
       <h2>Historial</h2>
       {canCreate && (
         <form onSubmit={save} className="inline" aria-label="Guardar versión">

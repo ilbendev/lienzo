@@ -20,7 +20,13 @@ export function SharePanel({ boardId, onClose }: { boardId: string; onClose: () 
   };
 
   return (
-    <section className="panel" aria-label="Compartir tablero">
+    <section
+      className="panel"
+      aria-label="Compartir tablero"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+      }}
+    >
       <h2>Compartir</h2>
       <label>
         Permisos
