@@ -59,11 +59,14 @@ secret was used.
 - **An unreproduced test failure:** once, `account.test.ts` (throttling through the deletion endpoint)
   failed during a full parallel run, then passed in 3 isolated runs, 3 full server runs and 4 full runs of
   `pnpm test`. Cause unknown; probably load-related timing, but that is a guess.
-- **An intermittent e2e failure:** in 1 of 7 full runs, "edits made offline are merged" failed on an
-  assertion about the connection state after going back online; it passed in 3 isolated runs and the next
-  2 full runs. I did not find the cause. A hypothesis, not confirmed: when the network returns while a
-  connection attempt is still in flight, `SyncProvider` can start a second one, and the first socket's
-  close may briefly report "offline". I left the code unchanged because I could not reproduce it to prove a fix.
+- **An intermittent e2e failure, found and fixed after the first draft of this report:** in 1 of 7 full runs
+  the offline-merge test failed after going back online. Cause: `SyncProvider.connect()` had no guard
+  against overlapping attempts, so a network-back event during an in-flight attempt, or a stale retry
+  timer, opened a second socket, and the replaced socket's close then reported "offline". Reproduced
+  deterministically with fake sockets (2 of 3 new unit tests failed on the old code), fixed with a
+  connection generation, closing the replaced socket and ignoring events from stale sockets. After the fix
+  the 3 unit tests pass and 3 consecutive full e2e runs passed 9 of 9. The original failure was rare, so
+  "fixed" rests on the reproduced race plus those runs, not on a long soak.
 - **Penetration testing by someone else** has not happened; the fuzzers and tests are mine.
 
 ## Decisions worth knowing
