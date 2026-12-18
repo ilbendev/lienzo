@@ -35,6 +35,8 @@ const ORIGIN = 'remote';
 export class SyncProvider {
   private ws: WebSocket | null = null;
   private attempts = 0;
+  /** Identifies the latest connection attempt; anything started earlier is stale and must do nothing. */
+  private generation = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private stopped = false;
   private readonly url: string;
@@ -93,15 +95,23 @@ export class SyncProvider {
 
   private async connect(): Promise<void> {
     if (this.stopped) return;
+    const generation = ++this.generation;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
     this.opts.onStatus('connecting');
     let ticket: string;
     try {
       ticket = await this.opts.getTicket();
     } catch {
-      this.scheduleRetry();
+      if (generation === this.generation) this.scheduleRetry();
       return;
     }
-    if (this.isStopped()) return;
+    // Another attempt started while the ticket was being fetched (for example the network came back):
+    // that one owns the connection, so this one must not open a second socket.
+    if (this.isStopped() || generation !== this.generation) return;
+    const previous = this.ws;
+    this.ws = null;
+    previous?.close(1000);
     const ws = new WebSocket(this.url);
     ws.binaryType = 'arraybuffer';
     this.ws = ws;
@@ -110,9 +120,11 @@ export class SyncProvider {
       ws.send(JSON.stringify({ ticket }));
     };
     ws.onmessage = (event: MessageEvent<string | ArrayBuffer>) => {
-      this.onMessage(ws, event.data);
+      if (this.ws === ws) this.onMessage(ws, event.data);
     };
     ws.onclose = (event) => {
+      // The close of a socket that was already replaced says nothing about the current connection.
+      if (this.ws !== ws) return;
       this.ready = false;
       this.peers.clear();
       if (this.stopped) return;
@@ -185,6 +197,12 @@ export class SyncProvider {
     if (this.stopped) return;
     this.attempts += 1;
     const base = Math.min(10_000, 500 * 2 ** Math.min(this.attempts, 5));
-    this.timer = setTimeout(() => void this.connect(), base / 2 + Math.random() * (base / 2));
+    this.timer = setTimeout(
+      () => {
+        this.timer = null;
+        if (!this.ready) void this.connect();
+      },
+      base / 2 + Math.random() * (base / 2),
+    );
   }
 }
