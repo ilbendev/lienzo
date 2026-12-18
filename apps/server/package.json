@@ -10,7 +10,9 @@
     "start": "node --env-file-if-exists=../../.env --import tsx src/index.ts",
     "migrate": "node --env-file-if-exists=../../.env --import tsx src/db/migrate-cli.ts",
     "e2e:prepare": "node --env-file-if-exists=../../.env --import tsx src/db/e2e-prepare.ts",
-    "load": "vitest run --config vitest.load.config.ts"
+    "load": "vitest run --config vitest.load.config.ts",
+    "build": "node scripts/build.mjs",
+    "seed": "node --env-file-if-exists=../../.env --import tsx src/db/seed.ts"
   },
   "dependencies": {
     "@lienzo/shared": "workspace:*",
@@ -29,6 +31,7 @@
   "devDependencies": {
     "@types/pg": "8.23.1",
     "tsx": "4.23.16",
-    "@types/ws": "8.18.2"
+    "@types/ws": "8.18.2",
+    "esbuild": "0.28.2"
   }
 }
