@@ -56,9 +56,14 @@ secret was used.
   hand. Drawing needs a pointer.
 - **Offline edits live in memory.** Closing the tab while offline loses them.
 - **Audit log retention:** no automatic purge. The operator must set one (stated in the policy and guide).
-- **An unreproduced test failure:** once, `account.test.ts` (throttling through the deletion endpoint)
-  failed during a full parallel run, then passed in 3 isolated runs, 3 full server runs and 4 full runs of
-  `pnpm test`. Cause unknown; probably load-related timing, but that is a guess.
+- **A test-isolation flake, found and fixed after the first draft of this report:** `account.test.ts`
+  (throttling through the deletion endpoint) failed once in a parallel run. Cause: a lockout test in
+  `auth-login.test.ts` released the lock of **every** `login:acct:%` row with 5 failures in the shared test
+  database, so it could unlock the other file's account between its 5th wrong password and the final
+  request, which then deleted the account (204) instead of answering 429. A throwaway test reproduced
+  exactly that (204). The login test now touches only its own account key. This was a test bug; the
+  production throttle was not involved. Three full server runs passed afterwards, though the original
+  window was a few hundred milliseconds wide, so that is consistent with the fix, not proof by soak.
 - **An intermittent e2e failure, found and fixed after the first draft of this report:** in 1 of 7 full runs
   the offline-merge test failed after going back online. Cause: `SyncProvider.connect()` had no guard
   against overlapping attempts, so a network-back event during an in-flight attempt, or a stale retry
