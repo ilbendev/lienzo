@@ -268,3 +268,47 @@ jittered exponential backoff (capped at 10 s), reconnects immediately when the b
 online again, and fetches a fresh one-time ticket for every attempt. Limitation: edits live only in memory,
 so closing the tab while offline loses them (IndexedDB persistence was not added: it would put board
 content in browser storage, which needs its own threat review).
+
+## ADR-037 Serving the web app and its content security policy
+
+Decision: when `WEB_DIST` points to the built web app, the API server serves it. Files are read once at
+startup into a map keyed by URL path, and requests are answered only from that map, so no request path
+ever reaches the file system (no `..` or encoding trick can leave the directory, and no new dependency is
+needed). Pages carry `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src
+'self'` plus the `ws(s)` form of each allowed origin (not every browser matches `ws:` against `'self'`),
+`base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `object-src 'none'` and
+`require-trusted-types-for 'script'`. There is no `unsafe-inline` and no `unsafe-eval`. API responses keep
+`default-src 'none'` and `no-store`; hashed assets are cached for a year. Trusted Types exposed one real
+problem: zod probes `new Function` at start-up, which the policy blocks. The browser entry now imports
+`@lienzo/shared/jitless` first, which turns that probe off. Verified in a real browser against the
+production build (`e2e/production.spec.ts`): no policy violations while drawing, editing text, exporting
+and opening panels. Consequence: restart the server after rebuilding the web app, because assets are
+loaded once.
+
+## ADR-038 Uniform errors from the router
+
+Decision: Fastify's `frameworkErrors` hook returns `{"error":"invalid_request"}` for errors raised by the
+router itself. Found by the HTTP fuzzer: an over-long path parameter produced a 414 whose body repeated
+the request path and an internal error code (`FST_ERR_MAX_PARAM_LENGTH`), which discloses the framework
+and reflects input.
+
+## ADR-039 Fuzzing and load testing
+
+Decision: fuzzers are ordinary integration tests with a seeded generator (`FUZZ_SEED` replays a failure).
+The HTTP fuzzer sends 1,500 requests with hostile bodies, wrong content types, prototype-pollution keys,
+SQL and path payloads and malformed identifiers to every route, and fails on any 5xx or any response that
+leaks a stack, path or database message. The WebSocket fuzzers send random, mutated, truncated and
+oversized frames after authentication, garbage before authentication, and a connection flood, while a
+bystander keeps editing; close code 1011 (internal error) is always a failure. The load test
+(`pnpm --filter @lienzo/server load`) runs separately: N real WebSocket clients on one board, each making
+10 edits a second, measuring from the edit to its arrival on every other client. Client and server share
+one Node process and one event loop, so figures are pessimistic for the server and the benchmark degrades
+when the client side saturates first.
+
+## ADR-040 Accessibility tooling and licences
+
+Decision: `@axe-core/playwright` (dev only, MPL-2.0 like `axe-core`) checks WCAG 2.0/2.1 A and AA rules on
+the login, registration, board list, editor, share and history screens. MPL-2.0 is file-level copyleft and
+applies to modifications of those files; the packages are used unmodified, only in tests, and never shipped.
+Every production dependency is MIT, ISC, Apache-2.0 or BSD. Automated checks find only part of the
+problems, so they are complemented by a keyboard test, but drawing itself still needs a pointer.

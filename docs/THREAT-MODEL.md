@@ -1,6 +1,6 @@
 # Threat model
 
-Status: skeleton (Phase 0). Filled in progressively; reviewed in Phase 7.
+Status: reviewed in Phase 7 (see the review section at the end).
 
 Planned sections: assets, trust boundaries, STRIDE analysis, abuse cases. Every threat links to
 the control that mitigates it and the test that covers it (see `SECURITY-CONTROLS.md`).
@@ -64,3 +64,39 @@ the control that mitigates it and the test that covers it (see `SECURITY-CONTROL
 | Tampering              | Malicious text turned into active content in an exported SVG                       | Allow-listed elements and attributes, escaped text, strict colours                        | `export-svg.test.ts`                                        |
 | Denial of service      | Filling storage with versions                                                      | 30 per board, pruning of automatic ones, 409 when all are named                           | `test/versions.test.ts`                                     |
 | Residual               | Unsaved offline edits are lost if the tab closes                                   | Edits stay in memory only (no browser storage of board content)                           | documented in ADR-036                                       |
+
+## Web app delivery (phase 7)
+
+| Threat (STRIDE)        | Abuse case                                                 | Control                                                                          | Test                                         |
+| ---------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------- |
+| Tampering              | Injected script runs in the page (stored or reflected XSS) | No inline code or eval, `script-src 'self'`, Trusted Types, text drawn on canvas | `test/web.test.ts`, `e2e/production.spec.ts` |
+| Tampering              | Clickjacking                                               | `frame-ancestors 'none'`, COOP                                                   | `test/web.test.ts`                           |
+| Information disclosure | Path traversal when serving static files                   | Files answered from a preloaded map, never from the request path                 | `test/web.test.ts`                           |
+| Information disclosure | Framework details or reflected input in router errors      | Uniform `invalid_request` body                                                   | `test/fuzz.test.ts`                          |
+| Denial of service      | Malformed or hostile HTTP and WebSocket traffic            | Strict schemas, caps, close codes; fuzzed in CI-ready tests                      | `test/fuzz.test.ts`                          |
+
+## Phase 7 review
+
+Walked every component against STRIDE again: sessions and cookies, authorization matrix, invitations,
+WebSocket handshake and traffic, presence, persistence and compaction, versions, exports, web delivery,
+and the build and dependency chain. The review produced one defect, fixed (router errors disclosed the
+framework and echoed input, ADR-038), and one hardening gap closed (the web app now has its own strict
+policy, ADR-037). Residual risks that remain, none hidden:
+
+1. **Single process.** Live documents and presence live in one Node process. Running several instances
+   would split boards between them; it needs shared pub/sub that does not exist. Deploy one instance.
+2. **Load ceiling.** 20 clients on one board meet the budget with margin; 60 clients in the in-process
+   benchmark did not (p95 about 570 ms), though there the client side saturated the shared event loop,
+   so the true server limit is unknown. One of six runs at 20 clients also failed the budget after a long
+   stall that was not reproduced and not explained.
+3. **Object shape on the server.** An editor may write objects of any shape within the size, rate and
+   count caps; clients and snapshots validate (ADR-025, ADR-028). A hostile editor can waste space up to
+   the document cap, not run code.
+4. **Offline edits live in memory** and are lost if the tab closes while offline (ADR-036).
+5. **Proxy trust.** Per-IP limits rely on `TRUST_PROXY` being right; behind a proxy that is misconfigured
+   they either block everyone or no one. The deployment guide (phase 8) will state the setting.
+6. **TLS is not terminated here.** HSTS and Secure cookies assume HTTPS in front of the server.
+7. **Browser coverage.** CSP, Trusted Types and the e2e suite were verified only in Chromium (Edge).
+8. **Keyboard-only drawing is not possible**; menus, panels and tools are fully keyboard operable.
+9. **Pipeline not exercised.** The GitHub workflows (CI, CodeQL, image scan) have never run, and the
+   e2e suite is not part of them. Local runs use Node 26 while CI and the image target Node 22.

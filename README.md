@@ -32,6 +32,19 @@ renderer's raw ceiling). The e2e run is not part of the GitHub workflow yet. If 
 Other e2e scenarios: presence and connection state, offline edits that merge after reconnecting, saving and
 restoring versions, and SVG and PNG export.
 
+### Production-like run, fuzzing and load
+
+```sh
+npx pnpm@12.29.0 --filter @lienzo/web build
+$env:WEB_DIST = '../web/dist'   # the API server then serves the app with the strict CSP
+npx pnpm@12.29.0 --filter @lienzo/server start
+```
+
+The fuzzers run with the normal tests; set `FUZZ_SEED` to replay a failure. The load test is separate:
+`npx pnpm@12.29.0 --filter @lienzo/server load` (20 clients by default, `LOAD_CLIENTS` and
+`LOAD_SECONDS` to change it) and writes `load-result.json`. See ADR-039 for what it does and does not
+measure; reference runs with 20 clients gave p95 between 9 and 34 ms with every message delivered.
+
 ### Editor shortcuts
 
 V select, H hand, R rectangle, O ellipse, A arrow, L line, T text, N sticky note, P freehand.
