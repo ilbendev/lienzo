@@ -9,7 +9,8 @@
     "dev": "tsx watch src/index.ts",
     "start": "node --env-file-if-exists=../../.env --import tsx src/index.ts",
     "migrate": "node --env-file-if-exists=../../.env --import tsx src/db/migrate-cli.ts",
-    "e2e:prepare": "node --env-file-if-exists=../../.env --import tsx src/db/e2e-prepare.ts"
+    "e2e:prepare": "node --env-file-if-exists=../../.env --import tsx src/db/e2e-prepare.ts",
+    "load": "vitest run --config vitest.load.config.ts"
   },
   "dependencies": {
     "@lienzo/shared": "workspace:*",
