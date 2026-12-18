@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { createBoardViaUi, drag, objectCount, registerViaUi } from './helpers.js';
+import { resetThrottle } from './reset.js';
+
+test.beforeEach(() => {
+  resetThrottle();
+});
 
 test('participants appear and leave, and the connection state follows the network', async ({
   browser,

@@ -1,6 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { createBoardViaUi, drag, objectCount, registerViaUi } from './helpers.js';
+import { resetThrottle } from './reset.js';
+
+test.beforeEach(() => {
+  resetThrottle();
+});
 
 async function pair(browser: Browser): Promise<{ a: Page; b: Page; close: () => Promise<void> }> {
   const ctxA = await browser.newContext({ acceptDownloads: true });

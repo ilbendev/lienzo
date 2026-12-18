@@ -4,6 +4,11 @@ import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import * as Y from 'yjs';
 import { apiPost, createBoardViaUi, objectCount, registerViaUi } from './helpers.js';
+import { resetThrottle } from './reset.js';
+
+test.beforeEach(() => {
+  resetThrottle();
+});
 
 const OBJECTS = 2000;
 // Frame budget for 60 fps is 16.7 ms; p95 is what a user perceives as "smooth".

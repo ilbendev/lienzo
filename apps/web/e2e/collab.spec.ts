@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { createBoardViaUi, drag, objectCount, registerViaUi } from './helpers.js';
+import { resetThrottle } from './reset.js';
+
+test.beforeEach(() => {
+  resetThrottle();
+});
 
 test('two browsers edit the same board in real time, and a viewer cannot draw', async ({
   browser,
