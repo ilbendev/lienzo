@@ -12,5 +12,9 @@
   "dependencies": {
     "zod": "4.6.7",
     "lib0": "0.2.121"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./jitless": "./src/jitless.ts"
   }
 }

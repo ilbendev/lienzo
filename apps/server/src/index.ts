@@ -4,7 +4,8 @@ import { buildApp } from './app.js';
 
 const env = loadEnv();
 const db = createDb(env.DATABASE_URL);
-const app = buildApp({ env, db });
+const webDist = process.env['WEB_DIST'];
+const app = buildApp({ env, db, ...(webDist ? { webDist } : {}) });
 
 const shutdown = async (): Promise<void> => {
   await app.close();

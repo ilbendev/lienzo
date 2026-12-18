@@ -21,6 +21,7 @@ export interface TestApp {
 export async function makeApp(
   overrides: Record<string, string> = {},
   limits: Partial<RealtimeLimits> = {},
+  webDist?: string,
 ): Promise<TestApp> {
   const env = loadEnv({
     NODE_ENV: 'test',
@@ -38,7 +39,7 @@ export async function makeApp(
     },
   });
   const db = createDb(env.DATABASE_URL, 5);
-  const app = buildApp({ env, db, logStream, limits });
+  const app = buildApp({ env, db, logStream, limits, ...(webDist ? { webDist } : {}) });
   await app.ready();
   return {
     app,
