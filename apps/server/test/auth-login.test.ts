@@ -9,6 +9,7 @@ import {
   uniqueIp,
   type TestApp,
 } from './helpers.js';
+import { hashForKey } from '../src/security/tokens.js';
 
 let t: TestApp;
 beforeAll(async () => {
@@ -55,8 +56,8 @@ describe('POST /api/auth/login', () => {
     await t.db
       .updateTable('auth_throttle')
       .set({ locked_until: new Date(Date.now() - 1000) })
-      .where('key', 'like', 'login:acct:%')
-      .where('failures', '=', 5)
+      // Only this test's account: the database is shared with test files running in parallel.
+      .where('key', '=', `login:acct:${hashForKey(email)}`)
       .execute();
     expect((await login(email, 'wrong password here', uniqueIp())).statusCode).toBe(401);
     const second = Number((await login(email, password, uniqueIp())).headers['retry-after']);
