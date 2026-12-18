@@ -312,3 +312,31 @@ the login, registration, board list, editor, share and history screens. MPL-2.0 
 applies to modifications of those files; the packages are used unmodified, only in tests, and never shipped.
 Every production dependency is MIT, ISC, Apache-2.0 or BSD. Automated checks find only part of the
 problems, so they are complemented by a keyboard test, but drawing itself still needs a pointer.
+
+## ADR-041 Production image and compose stack
+
+Decision: one multi-stage `Dockerfile`. The build stage installs from the lockfile, builds the web app and
+bundles the server with esbuild (already in the lockfile through Vite; pinned as a direct dev dependency of
+the server) into three plain files: server, migrate and seed. Workspace code is bundled; third-party
+packages stay external and are installed with `pnpm deploy --prod`, so native `argon2` keeps its prebuilt
+binary and the image has no TypeScript runtime, no dev dependencies and no sources. The runtime stage uses
+the Node 22 Debian slim image pinned by digest, runs as the unprivileged `node` user, and is meant to run
+with a read-only file system, no capabilities and `no-new-privileges`; compose sets all three. Migrations
+run as a separate one-shot service that alone receives the migrator password, so the long-running app
+holds only the DML-only role. The compose app is bound to 127.0.0.1 and starts in production mode, which
+means plain HTTP works only on `localhost`. A fresh clone needs no manual step: the root `prepare` script
+creates `.env` with random secrets when it is missing.
+
+## ADR-042 Demo seed
+
+Decision: `dist/seed.mjs` creates three accounts (owner, editor, viewer), one board with content and one
+saved version. It uses the same code paths as the app (argon2id hash, validated objects, version helper),
+prints a random password once, refuses to overwrite existing demo accounts without `--reset`, and in
+production refuses to run unless `DEMO_SEED=yes`. The accounts use the reserved `.example` domain.
+
+## ADR-043 Account controls in the interface
+
+Decision: found while writing the privacy policy that data export and account erasure existed in the API
+and tests but not in the interface, so a user could not exercise the right the policy promises. The board
+list now has "Descargar mis datos" and "Eliminar mi cuenta" (password re-entry), covered by an e2e test
+that also proves the erased account can no longer sign in.

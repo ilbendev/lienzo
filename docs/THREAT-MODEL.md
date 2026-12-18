@@ -98,5 +98,4 @@ policy, ADR-037). Residual risks that remain, none hidden:
 6. **TLS is not terminated here.** HSTS and Secure cookies assume HTTPS in front of the server.
 7. **Browser coverage.** CSP, Trusted Types and the e2e suite were verified only in Chromium (Edge).
 8. **Keyboard-only drawing is not possible**; menus, panels and tools are fully keyboard operable.
-9. **Pipeline not exercised.** The GitHub workflows (CI, CodeQL, image scan) have never run, and the
-   e2e suite is not part of them. Local runs use Node 26 while CI and the image target Node 22.
+9. **Pipeline not exercised.** The GitHub workflows (CI, CodeQL, image scan) have never run; the same steps were run locally. The e2e suite is not part of them. Local runs use Node 26 while CI and the image target Node 22 (the image itself was run and tested on 22).
