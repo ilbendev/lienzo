@@ -107,6 +107,9 @@ export class ApiClient {
     this.request<undefined>('POST', `/api/boards/${boardId}/versions/${versionId}/restore`);
   deleteVersion = (boardId: string, versionId: string) =>
     this.request<undefined>('DELETE', `/api/boards/${boardId}/versions/${versionId}`);
+  exportAccount = () => this.request<unknown>('GET', '/api/account/export');
+  deleteAccount = (password: string) =>
+    this.request<undefined>('POST', '/api/account/delete', { password });
   wsTicket = (boardId: string) =>
     this.request<{ ticket: string; role: Role }>('POST', `/api/boards/${boardId}/ws-ticket`);
 }

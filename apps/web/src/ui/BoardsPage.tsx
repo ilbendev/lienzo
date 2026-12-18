@@ -1,8 +1,77 @@
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import { api, type BoardSummary, type User } from '../api/client.js';
+import { download } from '../editor/export-png.js';
 import { go } from './route.js';
 
 const ROLE_LABEL = { owner: 'Propietario', editor: 'Editor', viewer: 'Lector' } as const;
+
+/** GDPR basics: take your data with you, or erase the account after re-entering the password. */
+function AccountSection({ onDeleted }: { onDeleted: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const exportData = () => {
+    setMessage(null);
+    api
+      .exportAccount()
+      .then((data) => {
+        download(
+          new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+          'lienzo-datos.json',
+        );
+      })
+      .catch(() => {
+        setMessage('No se pudieron descargar los datos.');
+      });
+  };
+
+  const remove = (event: SyntheticEvent<HTMLFormElement, SubmitEvent>) => {
+    event.preventDefault();
+    const value = new FormData(event.currentTarget).get('password');
+    api
+      .deleteAccount(typeof value === 'string' ? value : '')
+      .then(onDeleted)
+      .catch(() => {
+        setMessage('No se pudo eliminar la cuenta. Revisa la contraseña.');
+      });
+  };
+
+  return (
+    <section aria-label="Tu cuenta" className="account">
+      <h2>Tu cuenta</h2>
+      <div className="inline">
+        <button type="button" onClick={exportData}>
+          Descargar mis datos
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setConfirming(!confirming);
+          }}
+          aria-expanded={confirming}
+        >
+          Eliminar mi cuenta
+        </button>
+      </div>
+      {confirming && (
+        <form onSubmit={remove} className="inline" aria-label="Eliminar cuenta">
+          <label>
+            Contraseña (se borrarán también los tableros de los que eres propietario)
+            <input name="password" type="password" required autoComplete="current-password" />
+          </label>
+          <button type="submit" className="danger">
+            Eliminar definitivamente
+          </button>
+        </form>
+      )}
+      {message && (
+        <p className="error" role="alert">
+          {message}
+        </p>
+      )}
+    </section>
+  );
+}
 
 export function BoardsPage({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
@@ -66,6 +135,7 @@ export function BoardsPage({ user, onLogout }: { user: User; onLogout: () => voi
           </li>
         ))}
       </ul>
+      <AccountSection onDeleted={onLogout} />
     </main>
   );
 }

@@ -55,6 +55,11 @@ button.primary {
   border-color: var(--accent);
   color: #fff;
 }
+button.danger {
+  background: #c92a2a;
+  border-color: #c92a2a;
+  color: #fff;
+}
 button.link {
   border: 0;
   background: none;
