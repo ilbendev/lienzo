@@ -1,11 +1,12 @@
 import fastifyCookie from '@fastify/cookie';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import type { Writable } from 'node:stream';
 import { registerAccountRoutes } from './account/routes.js';
 import { requireAuth } from './auth/require-auth.js';
 import { registerAuthRoutes } from './auth/routes.js';
 import { registerBoardRoutes } from './boards/routes.js';
 import { registerInviteRoutes } from './boards/invites.js';
+import { registerWeb } from './web.js';
 import { registerVersionRoutes } from './boards/versions.js';
 import { registerMemberRoutes } from './boards/members.js';
 import type { Env } from './config/env.js';
@@ -19,13 +20,21 @@ import { securityHeaders } from './security/headers.js';
 export interface AppDeps {
   env: Env;
   db: Db;
+  /** Directory with the built web app; when set, the server serves it. */
+  webDist?: string;
   /** Lets tests capture log output. */
   logStream?: Writable;
   /** Overrides for the realtime limits; tests lower them to exercise the guards quickly. */
   limits?: Partial<RealtimeLimits>;
 }
 
-export function buildApp({ env, db, logStream, limits: limitOverrides }: AppDeps): FastifyInstance {
+export function buildApp({
+  env,
+  db,
+  logStream,
+  limits: limitOverrides,
+  webDist,
+}: AppDeps): FastifyInstance {
   const app = Fastify({
     logger: {
       level: env.LOG_LEVEL,
@@ -42,13 +51,20 @@ export function buildApp({ env, db, logStream, limits: limitOverrides }: AppDeps
     },
     trustProxy: env.TRUST_PROXY,
     bodyLimit: 16 * 1024,
+    // Errors raised by the router itself (for example an over-long path parameter) bypass the error
+    // handler below by default, and their text repeats the request path and an internal error code.
+    frameworkErrors: (error, _request, reply): void => {
+      const status = (error as { statusCode?: number }).statusCode;
+      const code = typeof status === 'number' && status >= 400 && status < 500 ? status : 400;
+      void (reply as unknown as FastifyReply).code(code).send({ error: 'invalid_request' });
+    },
   });
 
   const limits: RealtimeLimits = { ...DEFAULT_LIMITS, ...limitOverrides };
   void app.register(fastifyCookie);
   app.decorateRequest('userId', '');
   app.addHook('onRequest', csrfGuard(env.ALLOWED_ORIGINS));
-  app.addHook('onSend', securityHeaders);
+  app.addHook('onSend', securityHeaders(env.ALLOWED_ORIGINS));
 
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found' }));
   app.setErrorHandler((error, request, reply) => {
@@ -107,6 +123,8 @@ export function buildApp({ env, db, logStream, limits: limitOverrides }: AppDeps
     },
     { prefix: '/api' },
   );
+
+  if (webDist) registerWeb(app, webDist);
 
   return app;
 }
