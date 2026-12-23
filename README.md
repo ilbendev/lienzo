@@ -132,7 +132,7 @@ Stated plainly; the full list with reasons is in [`docs/FINAL-REPORT.md`](docs/F
 - One server process: live documents are not shared across instances.
 - Edits made offline are kept in memory and lost if the tab closes before reconnecting.
 - Drawing needs a pointer; the rest of the interface works from the keyboard.
-- The GitHub workflows have never run, and e2e tests are not wired into them.
+- The e2e tests are not part of the GitHub workflows; they run locally.
 - Verified in Chromium only.
 
 ## Documents

@@ -44,8 +44,8 @@ state before the first publication: it had not been deployed anywhere and uses n
 
 ## What was not done or not possible
 
-- **GitHub Actions had not run when this was written.** CI, CodeQL and the image scan use pinned actions, and
-  the CI and image steps were replayed locally. The e2e suite is not in the workflow.
+- **The e2e suite is not in the GitHub workflows.** CI (lint, format, typecheck, tests, audit, secret scan),
+  the image build and scan, and CodeQL run on GitHub and passed on the first publication.
 - **Not deployed.** The deployment guide is untested on a real host, behind a real proxy, with real TLS.
   `TRUST_PROXY` behaviour behind a proxy was not exercised.
 - **One process only.** No shared pub/sub, so no horizontal scaling.
@@ -82,7 +82,7 @@ the preloaded web assets with a strict CSP (ADR-037), the bundled server image (
 ## Pending risks, most important first
 
 1. Single-process ceiling and the unexplained stall in the load test.
-2. Unexercised pipeline and deployment path.
+2. Unexercised deployment path, and no e2e tests in the pipeline.
 3. A hostile editor can fill a board up to the size cap with arbitrary objects (clients validate on read).
 4. Offline edits are not persisted.
 5. Chromium-only verification.
