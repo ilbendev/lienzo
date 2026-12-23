@@ -1,56 +1,59 @@
-# Privacy policy (sample)
+# Política de privacidad (ejemplo)
 
-> This is a template for whoever operates an instance of Lienzo, not legal advice. Replace the bracketed
-> parts, have it reviewed for your jurisdiction, and make sure it matches what your instance really does.
+> Es una plantilla para quien administre una instancia de Lienzo, no asesoramiento legal. Sustituye lo que va
+> entre corchetes, hazla revisar para tu jurisdicción y comprueba que coincide con lo que tu instancia hace de
+> verdad.
 
-**Controller:** [name, address, contact email]. **Last updated:** [date].
+**Responsable del tratamiento:** [nombre, dirección, correo de contacto]. **Última actualización:** [fecha].
 
-## What we collect and why
+## Qué datos recogemos y para qué
 
-| Data                                                                                                 | Why                                                 | Legal basis (GDPR)               |
-| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------- |
-| Email address, display name                                                                          | Create and identify your account, show who edits    | Contract (Art. 6.1.b)            |
-| Password                                                                                             | Sign you in. Stored only as an argon2id hash        | Contract                         |
-| Boards, objects, versions you create                                                                 | Provide the service you asked for                   | Contract                         |
-| Role in each board, invitations                                                                      | Control who may see or edit a board                 | Contract                         |
-| IP address and security events (sign-in, failed attempts, token reuse, invitations, export, erasure) | Protect accounts and the service, investigate abuse | Legitimate interest (Art. 6.1.f) |
-| Server logs (request metadata, IP)                                                                   | Operate and secure the service                      | Legitimate interest              |
+| Datos                                                                                                                                   | Para qué                                               | Base legal (RGPD)             |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------- |
+| Correo electrónico, nombre visible                                                                                                      | Crear e identificar tu cuenta y mostrar quién edita    | Contrato (art. 6.1.b)         |
+| Contraseña                                                                                                                              | Iniciar sesión. Solo se guarda como hash argon2id      | Contrato                      |
+| Tableros, objetos y versiones que creas                                                                                                 | Prestar el servicio que pides                          | Contrato                      |
+| Tu rol en cada tablero e invitaciones                                                                                                   | Controlar quién puede ver o editar un tablero          | Contrato                      |
+| Dirección IP y eventos de seguridad (inicio de sesión, intentos fallidos, reutilización de tokens, invitaciones, exportación y borrado) | Proteger las cuentas y el servicio e investigar abusos | Interés legítimo (art. 6.1.f) |
+| Registros del servidor (metadatos de las peticiones, IP)                                                                                | Operar y proteger el servicio                          | Interés legítimo              |
 
-We do not collect board content in logs, use analytics, advertising or tracking, and do not sell data.
+No guardamos el contenido de los tableros en los registros, no usamos analítica, publicidad ni rastreo, y no
+vendemos datos.
 
-## Cookies and browser storage
+## Cookies y almacenamiento del navegador
 
-Only strictly necessary cookies, so no consent banner is required: a short-lived access token and a
-refresh token, both `HttpOnly`, `Secure` and `SameSite=Strict`, used only to keep you signed in. Nothing is
-kept in `localStorage` or `sessionStorage`.
+Solo usamos cookies estrictamente necesarias, por lo que no hace falta aviso de consentimiento: un token de
+acceso de corta duración y un token de refresco, ambos `HttpOnly`, `Secure` y `SameSite=Strict`, que sirven
+únicamente para mantener tu sesión. No se guarda nada en `localStorage` ni en `sessionStorage`.
 
-## Who can see your data
+## Quién puede ver tus datos
 
-Members of a board see its content and the names of the people connected. Board owners see the members
-list. [Hosting provider] processes the data on our behalf in [country/region]. No other recipients.
+Las personas miembro de un tablero ven su contenido y el nombre de quienes están conectados. Quien es
+propietario de un tablero ve la lista de miembros. [Proveedor de alojamiento] trata los datos por cuenta nuestra
+en [país o región]. No hay más destinatarios.
 
-## How long we keep it
+## Cuánto tiempo los conservamos
 
-- Account and boards: until you delete them.
-- Refresh tokens: until they expire or you sign out.
-- Security events and logs: [retention period, for example 12 months]. The software does not purge them
-  automatically; the operator must do so.
-- Backups: [period], after which deleted data disappears from them as well.
+- Cuenta y tableros: hasta que los borres.
+- Tokens de refresco: hasta que caducan o cierras sesión.
+- Eventos de seguridad y registros: [plazo de conservación, por ejemplo 12 meses]. El programa no los purga
+  solo; debe hacerlo quien administre la instancia.
+- Copias de seguridad: [plazo]; pasado ese tiempo, los datos borrados desaparecen también de ellas.
 
-## Your rights
+## Tus derechos
 
-In **Tableros > Tu cuenta** you can **download your data** (account, boards, security events, as JSON) and
-**delete your account**. Deletion removes your user, your sessions and the boards you own immediately; boards
-you only belong to remain for their other members. For rectification, restriction, objection or any
-question write to [contact]. You can complain to your data protection authority ([for example, the AEPD in
-Spain]).
+En **Tableros > Tu cuenta** puedes **descargar tus datos** (cuenta, tableros y eventos de seguridad, en JSON) y
+**eliminar tu cuenta**. Al eliminarla se borran de inmediato tu usuario, tus sesiones y los tableros de los que
+eres propietario; los tableros en los que solo participas se mantienen para el resto. Para pedir rectificación,
+limitación, oposición o hacer cualquier consulta, escribe a [contacto]. Puedes reclamar ante tu autoridad de
+protección de datos ([por ejemplo, la AEPD en España]).
 
-## Security
+## Seguridad
 
-Passwords are hashed, traffic uses HTTPS, access is checked on the server for every request, and the
-source code documents its controls in `docs/SECURITY-CONTROLS.md`. To report a vulnerability see
-`SECURITY.md`.
+Las contraseñas se guardan como hash, el tráfico usa HTTPS, el servidor comprueba los permisos en cada
+petición y el código documenta sus controles en `docs/SECURITY-CONTROLS.md`. Para avisar de una vulnerabilidad,
+consulta `SECURITY.md`.
 
-## Changes
+## Cambios
 
-We will update this page and the date above when practices change.
+Actualizaremos esta página y la fecha de arriba cuando cambien las prácticas.

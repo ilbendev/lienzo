@@ -1,18 +1,19 @@
-# Security Policy
+# Política de seguridad
 
-## Reporting a vulnerability
+## Cómo avisar de una vulnerabilidad
 
-Please do not open a public issue. Email the maintainer (address in the repository profile) with:
+No abras una incidencia pública. Escribe a la persona responsable del proyecto (la dirección está en el perfil
+del repositorio) indicando:
 
-- a description of the problem and its impact,
-- steps or a proof of concept to reproduce it,
-- the affected version or commit.
+- el problema y su impacto,
+- los pasos o una prueba de concepto para reproducirlo,
+- la versión o el commit afectados.
 
-You will get an acknowledgement within 72 hours and a status update within 14 days.
-Coordinated disclosure is appreciated: please allow time for a fix before publishing details.
+Recibirás acuse de recibo en un plazo de 72 horas y una actualización del estado en 14 días.
+Se agradece la divulgación coordinada: deja tiempo para corregirlo antes de publicar los detalles.
 
-## Scope
+## Alcance
 
-The application code in this repository, its container image and its CI configuration.
-See `docs/THREAT-MODEL.md` for assets and trust boundaries, and `docs/SECURITY-CONTROLS.md`
-for the control-to-test mapping.
+El código de la aplicación de este repositorio, su imagen de contenedor y su configuración de CI.
+En `docs/THREAT-MODEL.md` están los activos y los límites de confianza, y en `docs/SECURITY-CONTROLS.md`
+la correspondencia entre cada control y su test.

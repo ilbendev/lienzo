@@ -1,102 +1,102 @@
-# Threat model
+# Modelo de amenazas
 
-Status: reviewed in Phase 7 (see the review section at the end).
+Estado: revisado en la fase 7 (ver la revisión al final).
 
-Planned sections: assets, trust boundaries, STRIDE analysis, abuse cases. Every threat links to
-the control that mitigates it and the test that covers it (see `SECURITY-CONTROLS.md`).
+Contiene las amenazas según STRIDE y los casos de abuso. Cada amenaza enlaza con el control que la mitiga y el
+test que la cubre (ver `SECURITY-CONTROLS.md`).
 
-## Identity and session (phase 1)
+## Identidad y sesión (fase 1)
 
-| Threat (STRIDE)        | Abuse case                                       | Control                                                                                                | Test                                                                |
-| ---------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| Spoofing               | Credential stuffing / brute force on one account | Progressive per-account lock (5 failures, 30 s doubling to 15 min)                                     | `test/auth-login.test.ts` locks progressively                       |
-| Spoofing               | Password spraying from one IP                    | Per-IP lock (20 failures)                                                                              | `test/auth-login.test.ts` locks an IP                               |
-| Spoofing               | User enumeration through login                   | Same status, body and verification cost for unknown accounts                                           | `test/auth-login.test.ts` same answer                               |
-| Spoofing               | Stolen refresh token replayed                    | Rotation with reuse detection, family revocation                                                       | `test/auth-session.test.ts` detects reuse                           |
-| Spoofing               | Forged or `alg=none` access token                | HS256 only, issuer/audience/expiry enforced                                                            | `test/auth-session.test.ts` rejects tampered                        |
-| Tampering              | Cross-site request changes state                 | Origin allowlist, Sec-Fetch-Site, custom header, SameSite=Strict                                       | `test/csrf-headers.test.ts`                                         |
-| Repudiation            | Disputed login or token theft                    | Append-only audit log (app role cannot update or delete)                                               | `test/throttle.test.ts` privileges, `test/auth-login.test.ts` audit |
-| Information disclosure | Database leak exposes sessions                   | Refresh tokens stored as SHA-256; passwords as argon2id                                                | `test/auth-session.test.ts` hash, `test/auth-register.test.ts`      |
-| Information disclosure | Secrets in logs                                  | Redaction, no bodies logged                                                                            | `test/csrf-headers.test.ts` logging hygiene                         |
-| Denial of service      | Mass registration or oversized bodies            | Per-IP and per-address limits, 16 KiB body limit                                                       | `test/auth-register.test.ts`, `test/csrf-headers.test.ts`           |
-| Denial of service      | Locking a victim's account on purpose            | Locks are capped at 15 min and the real owner is unaffected by the IP counter. Residual risk, accepted | documented                                                          |
-| Elevation of privilege | App database role alters schema or audit rows    | Separate migrator role, DML-only app role                                                              | `test/throttle.test.ts` privileges                                  |
+| Amenaza (STRIDE)          | Caso de abuso                                            | Control                                                                                                          | Test                                                                         |
+| ------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Suplantación              | Relleno de credenciales o fuerza bruta contra una cuenta | Bloqueo progresivo por cuenta (5 fallos, 30 s que se duplican hasta 15 min)                                      | `test/auth-login.test.ts`, bloqueo progresivo                                |
+| Suplantación              | Probar pocas contraseñas en muchas cuentas desde una IP  | Bloqueo por IP (20 fallos)                                                                                       | `test/auth-login.test.ts`, bloqueo de una IP                                 |
+| Suplantación              | Averiguar qué usuarios existen con el inicio de sesión   | Mismo estado, cuerpo y coste de verificación para cuentas inexistentes                                           | `test/auth-login.test.ts`, misma respuesta                                   |
+| Suplantación              | Reutilizar un token de refresco robado                   | Rotación con detección de reutilización y revocación de la familia                                               | `test/auth-session.test.ts`, detecta la reutilización                        |
+| Suplantación              | Token de acceso falsificado o con `alg=none`             | Solo HS256; se exigen emisor, audiencia y caducidad                                                              | `test/auth-session.test.ts`, rechaza tokens alterados                        |
+| Manipulación              | Una petición de otro sitio cambia el estado              | Lista de orígenes, Sec-Fetch-Site, cabecera propia, SameSite=Strict                                              | `test/csrf-headers.test.ts`                                                  |
+| Repudio                   | Se discute un inicio de sesión o un robo de token        | Registro de auditoría de solo inserción (el rol de la app no puede modificarlo ni borrarlo)                      | `test/throttle.test.ts` (privilegios), `test/auth-login.test.ts` (auditoría) |
+| Revelación de información | Una fuga de la base de datos expone sesiones             | Tokens de refresco guardados como SHA-256; contraseñas con argon2id                                              | `test/auth-session.test.ts` (hash), `test/auth-register.test.ts`             |
+| Revelación de información | Secretos en los registros                                | Censura y no se registran cuerpos                                                                                | `test/csrf-headers.test.ts`, higiene de registros                            |
+| Denegación de servicio    | Registros masivos o cuerpos enormes                      | Límites por IP y por correo, cuerpo máximo de 16 KiB                                                             | `test/auth-register.test.ts`, `test/csrf-headers.test.ts`                    |
+| Denegación de servicio    | Bloquear a propósito la cuenta de otra persona           | Los bloqueos tienen un máximo de 15 min y el contador por IP no afecta a la dueña real. Riesgo residual aceptado | documentado                                                                  |
+| Elevación de privilegios  | El rol de la app altera el esquema o la auditoría        | Rol de migración separado; el de la app solo manipula datos                                                      | `test/throttle.test.ts`, privilegios                                         |
 
-## Boards, membership and invitations (phase 2)
+## Tableros, miembros e invitaciones (fase 2)
 
-| Threat (STRIDE)        | Abuse case                                                  | Control                                              | Test                                                |
-| ---------------------- | ----------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
-| Elevation of privilege | Viewer or editor renames, deletes, invites or changes roles | Role x action matrix checked per request             | `test/boards-authz.test.ts` matrix                  |
-| Elevation of privilege | Self-promotion to owner through role update or invite       | Owner role cannot be assigned, unique owner index    | `test/boards-authz.test.ts`, `test/invites.test.ts` |
-| Information disclosure | IDOR: reading another team's board by id                    | Membership lookup, identical 404                     | `test/boards-authz.test.ts` IDOR                    |
-| Information disclosure | Mixing ids (invite of board B under board A)                | Queries scoped by board id from the path             | `test/boards-authz.test.ts`                         |
-| Information disclosure | Members harvest email addresses                             | Emails only visible to the owner                     | `test/boards-authz.test.ts`                         |
-| Spoofing               | Guessing invite tokens                                      | 256-bit tokens, per-IP progressive lock              | `test/invites.test.ts` throttles                    |
-| Spoofing               | Leaked or old invite link                                   | Expiry and revocation                                | `test/invites.test.ts`                              |
-| Tampering              | Invite replay changes an existing member's role             | Existing members keep their role                     | `test/invites.test.ts`                              |
-| Information disclosure | Database leak exposes invite links                          | Only token hashes stored                             | `test/invites.test.ts`                              |
-| Denial of service      | Unbounded boards, members or invites                        | Per-user and per-board limits                        | `test/boards-authz.test.ts`, `test/invites.test.ts` |
-| Repudiation            | Disputed role change or removal                             | Audit events with actor and target                   | `test/invites.test.ts`                              |
-| Information disclosure | Stolen session wipes the account                            | Deletion needs the password and shares login lockout | `test/account.test.ts`                              |
+| Amenaza (STRIDE)          | Caso de abuso                                             | Control                                                                  | Test                                                |
+| ------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------- |
+| Elevación de privilegios  | Un lector o editor renombra, borra, invita o cambia roles | Matriz rol x acción comprobada en cada petición                          | `test/boards-authz.test.ts`, matriz                 |
+| Elevación de privilegios  | Hacerse propietario cambiando un rol o con una invitación | El rol de propietario no se puede asignar; índice único de propietario   | `test/boards-authz.test.ts`, `test/invites.test.ts` |
+| Revelación de información | IDOR: leer el tablero de otro equipo por su id            | Consulta de pertenencia y el mismo 404                                   | `test/boards-authz.test.ts`, IDOR                   |
+| Revelación de información | Mezclar ids (invitación del tablero B bajo el tablero A)  | Consultas acotadas por el id de tablero de la ruta                       | `test/boards-authz.test.ts`                         |
+| Revelación de información | Un miembro recopila correos                               | Los correos solo los ve el propietario                                   | `test/boards-authz.test.ts`                         |
+| Suplantación              | Adivinar tokens de invitación                             | Tokens de 256 bits y bloqueo progresivo por IP                           | `test/invites.test.ts`, limitación                  |
+| Suplantación              | Enlace de invitación filtrado o antiguo                   | Caducidad y revocación                                                   | `test/invites.test.ts`                              |
+| Manipulación              | Repetir una invitación cambia el rol de un miembro        | Los miembros conservan su rol                                            | `test/invites.test.ts`                              |
+| Revelación de información | Una fuga de la base de datos expone enlaces de invitación | Solo se guarda el hash de los tokens                                     | `test/invites.test.ts`                              |
+| Denegación de servicio    | Tableros, miembros o invitaciones sin límite              | Límites por usuario y por tablero                                        | `test/boards-authz.test.ts`, `test/invites.test.ts` |
+| Repudio                   | Se discute un cambio de rol o una expulsión               | Eventos de auditoría con autor y destinatario                            | `test/invites.test.ts`                              |
+| Revelación de información | Una sesión robada borra la cuenta                         | El borrado pide la contraseña y comparte el bloqueo del inicio de sesión | `test/account.test.ts`                              |
 
-## Real-time channel (phase 3)
+## Canal en tiempo real (fase 3)
 
-| Threat (STRIDE)        | Abuse case                                                                         | Control                                                                                   | Test                                                        |
-| ---------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Spoofing               | Connecting to a board without a session                                            | Ticket from authenticated HTTPS, board-bound, single use                                  | `test/realtime-sync.test.ts`, `test/realtime-abuse.test.ts` |
-| Spoofing               | Replaying or stealing a ticket                                                     | 30 s lifetime, atomic single use, hashed, not in the URL                                  | `test/realtime-abuse.test.ts`                               |
-| Spoofing               | Cross-site WebSocket hijacking from another origin                                 | Origin allowlist at upgrade; no cookie authentication on the socket                       | `test/realtime-abuse.test.ts`                               |
-| Tampering              | Viewer sends document updates                                                      | Updates dropped, reported, audited; repeated attempts disconnect                          | `test/realtime-sync.test.ts`, `test/realtime-abuse.test.ts` |
-| Tampering              | Malformed frame, update or state vector                                            | Strict decoder, pre-validation, close with 1007                                           | `test/realtime-abuse.test.ts`                               |
-| Tampering              | Update referencing unseen state to bloat memory                                    | Pending structs detected and discarded, connection closed                                 | `test/realtime-abuse.test.ts`                               |
-| Elevation of privilege | Revoked or demoted member keeps writing                                            | Role re-read every 5 s and on change; socket closed or downgraded                         | `test/realtime-sync.test.ts`                                |
-| Denial of service      | Giant frames, message floods, connection floods                                    | Frame cap, token bucket, per-user, per-IP and per-board caps                              | `test/realtime-abuse.test.ts`                               |
-| Denial of service      | Unbounded document growth                                                          | Byte cap, object cap with rollback, periodic compaction                                   | `test/realtime-abuse.test.ts`, `test/realtime-sync.test.ts` |
-| Denial of service      | Dead or silent peers hold resources                                                | Ping/pong heartbeat, idle timeout, auth timeout, slow-consumer cutoff                     | `test/realtime-abuse.test.ts`                               |
-| Information disclosure | Another board's content through a shared server                                    | One document per board, access decided per connection from the database                   | `test/realtime-sync.test.ts`                                |
-| Tampering              | Editor writes hostile object contents (huge text, odd shapes, script-like strings) | Client parses every object with zod; invalid ones are ignored; text drawn with `fillText` | `objects.test.ts`, `editor.test.ts`                         |
-| Spoofing               | Impersonating another user through presence (name or id)                           | Client sends only colour and cursor; name and id stamped by the server                    | `test/realtime-presence.test.ts`                            |
-| Tampering              | Malformed or oversized presence frames                                             | Strict schema, 512-byte cap, close with 1007                                              | `presence.test.ts`, `test/realtime-presence.test.ts`        |
-| Information disclosure | Presence of one board visible on another                                           | Relay filtered by board id                                                                | `test/realtime-presence.test.ts`                            |
-| Elevation of privilege | Editor or viewer restores or deletes versions                                      | Restore and delete are owner-only; 403 otherwise                                          | `test/versions.test.ts`                                     |
-| Elevation of privilege | Using another board's version id to read or overwrite                              | Version looked up with board id and user membership; 404 otherwise                        | `test/versions.test.ts`                                     |
-| Tampering              | Hostile object content ends up in a snapshot or restore                            | Parsed on write and on restore; invalid entries dropped                                   | `test/versions.test.ts`                                     |
-| Tampering              | Malicious text turned into active content in an exported SVG                       | Allow-listed elements and attributes, escaped text, strict colours                        | `export-svg.test.ts`                                        |
-| Denial of service      | Filling storage with versions                                                      | 30 per board, pruning of automatic ones, 409 when all are named                           | `test/versions.test.ts`                                     |
-| Residual               | Unsaved offline edits are lost if the tab closes                                   | Edits stay in memory only (no browser storage of board content)                           | documented in ADR-036                                       |
+| Amenaza (STRIDE)          | Caso de abuso                                                                         | Control                                                                                      | Test                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Suplantación              | Conectarse a un tablero sin sesión                                                    | Ticket obtenido por HTTPS autenticado, ligado al tablero y de un solo uso                    | `test/realtime-sync.test.ts`, `test/realtime-abuse.test.ts` |
+| Suplantación              | Repetir o robar un ticket                                                             | Vida de 30 s, uso único atómico, guardado como hash y fuera de la URL                        | `test/realtime-abuse.test.ts`                               |
+| Suplantación              | Secuestro del WebSocket desde otro origen                                             | Lista de orígenes al establecer la conexión; el socket no se autentica con cookies           | `test/realtime-abuse.test.ts`                               |
+| Manipulación              | Un lector envía cambios del documento                                                 | Se descartan, se notifican y se auditan; si insiste, se le desconecta                        | `test/realtime-sync.test.ts`, `test/realtime-abuse.test.ts` |
+| Manipulación              | Trama, cambio o vector de estado mal formados                                         | Decodificador estricto, validación previa y cierre con 1007                                  | `test/realtime-abuse.test.ts`                               |
+| Manipulación              | Cambios que apuntan a estado no visto para inflar la memoria                          | Se detectan las estructuras pendientes, se descartan y se cierra la conexión                 | `test/realtime-abuse.test.ts`                               |
+| Elevación de privilegios  | Un miembro expulsado o degradado sigue escribiendo                                    | El rol se relee cada 5 s y ante cambios; se cierra o degrada el socket                       | `test/realtime-sync.test.ts`                                |
+| Denegación de servicio    | Tramas gigantes, inundación de mensajes o de conexiones                               | Límite de trama, cubo de fichas y topes por usuario, IP y tablero                            | `test/realtime-abuse.test.ts`                               |
+| Denegación de servicio    | Documento que crece sin límite                                                        | Tope de bytes, tope de objetos con vuelta atrás y compactación periódica                     | `test/realtime-abuse.test.ts`, `test/realtime-sync.test.ts` |
+| Denegación de servicio    | Conexiones muertas o mudas que retienen recursos                                      | Latido ping/pong, tiempos de espera y corte de consumidores lentos                           | `test/realtime-abuse.test.ts`                               |
+| Revelación de información | Ver el contenido de otro tablero en el servidor compartido                            | Un documento por tablero; el acceso se decide por conexión desde la base de datos            | `test/realtime-sync.test.ts`                                |
+| Manipulación              | Un editor escribe objetos hostiles (texto enorme, formas raras, cadenas como scripts) | El cliente valida cada objeto con zod, ignora los no válidos y pinta el texto con `fillText` | `objects.test.ts`, `editor.test.ts`                         |
+| Suplantación              | Hacerse pasar por otra persona en la presencia                                        | El cliente solo envía color y cursor; el servidor pone el nombre y el id                     | `test/realtime-presence.test.ts`                            |
+| Manipulación              | Mensajes de presencia mal formados o enormes                                          | Esquema estricto, tope de 512 bytes y cierre con 1007                                        | `presence.test.ts`, `test/realtime-presence.test.ts`        |
+| Revelación de información | La presencia de un tablero se ve en otro                                              | La retransmisión se filtra por id de tablero                                                 | `test/realtime-presence.test.ts`                            |
+| Elevación de privilegios  | Un editor o lector restaura o borra versiones                                         | Restaurar y borrar son solo del propietario; si no, 403                                      | `test/versions.test.ts`                                     |
+| Elevación de privilegios  | Usar el id de una versión de otro tablero                                             | La versión se busca con el id del tablero y la pertenencia; si no, 404                       | `test/versions.test.ts`                                     |
+| Manipulación              | Contenido hostil acaba en una instantánea o restauración                              | Se valida al escribir y al restaurar; lo no válido se descarta                               | `test/versions.test.ts`                                     |
+| Manipulación              | Texto malicioso convertido en contenido activo en un SVG exportado                    | Elementos y atributos en lista permitida, texto escapado y colores estrictos                 | `export-svg.test.ts`                                        |
+| Denegación de servicio    | Llenar el almacenamiento con versiones                                                | 30 por tablero, poda de las automáticas y 409 si todas tienen nombre                         | `test/versions.test.ts`                                     |
+| Residual                  | Los cambios sin conexión se pierden al cerrar la pestaña                              | Solo se guardan en memoria (nada del tablero en el navegador)                                | documentado en ADR-036                                      |
 
-## Web app delivery (phase 7)
+## Entrega de la aplicación web (fase 7)
 
-| Threat (STRIDE)        | Abuse case                                                 | Control                                                                          | Test                                         |
-| ---------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------- |
-| Tampering              | Injected script runs in the page (stored or reflected XSS) | No inline code or eval, `script-src 'self'`, Trusted Types, text drawn on canvas | `test/web.test.ts`, `e2e/production.spec.ts` |
-| Tampering              | Clickjacking                                               | `frame-ancestors 'none'`, COOP                                                   | `test/web.test.ts`                           |
-| Information disclosure | Path traversal when serving static files                   | Files answered from a preloaded map, never from the request path                 | `test/web.test.ts`                           |
-| Information disclosure | Framework details or reflected input in router errors      | Uniform `invalid_request` body                                                   | `test/fuzz.test.ts`                          |
-| Denial of service      | Malformed or hostile HTTP and WebSocket traffic            | Strict schemas, caps, close codes; fuzzed in CI-ready tests                      | `test/fuzz.test.ts`                          |
+| Amenaza (STRIDE)          | Caso de abuso                                                            | Control                                                                                   | Test                                         |
+| ------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Manipulación              | Un script inyectado se ejecuta en la página (XSS almacenado o reflejado) | Sin código en línea ni eval, `script-src 'self'`, Trusted Types y texto pintado en canvas | `test/web.test.ts`, `e2e/production.spec.ts` |
+| Manipulación              | Clickjacking                                                             | `frame-ancestors 'none'`, COOP                                                            | `test/web.test.ts`                           |
+| Revelación de información | Recorrido de directorios al servir ficheros                              | Se responde desde un mapa precargado, nunca desde la ruta pedida                          | `test/web.test.ts`                           |
+| Revelación de información | Errores del enrutador que revelan el framework o repiten la entrada      | Cuerpo `invalid_request` uniforme                                                         | `test/fuzz.test.ts`                          |
+| Denegación de servicio    | Tráfico HTTP y WebSocket mal formado u hostil                            | Esquemas estrictos, topes y códigos de cierre, con fuzzing en los tests                   | `test/fuzz.test.ts`                          |
 
-## Phase 7 review
+## Revisión de la fase 7
 
-Walked every component against STRIDE again: sessions and cookies, authorization matrix, invitations,
-WebSocket handshake and traffic, presence, persistence and compaction, versions, exports, web delivery,
-and the build and dependency chain. The review produced one defect, fixed (router errors disclosed the
-framework and echoed input, ADR-038), and one hardening gap closed (the web app now has its own strict
-policy, ADR-037). Residual risks that remain, none hidden:
+Se volvió a repasar cada componente con STRIDE: sesiones y cookies, matriz de permisos, invitaciones,
+negociación y tráfico WebSocket, presencia, persistencia y compactación, versiones, exportaciones, entrega web y
+cadena de construcción y dependencias. La revisión encontró un defecto, ya corregido (los errores del enrutador
+revelaban el framework y repetían la entrada, ADR-038), y cerró una carencia de endurecimiento (la web tiene
+ahora su propia política estricta, ADR-037). Estos son los riesgos residuales, sin ocultar ninguno:
 
-1. **Single process.** Live documents and presence live in one Node process. Running several instances
-   would split boards between them; it needs shared pub/sub that does not exist. Deploy one instance.
-2. **Load ceiling.** 20 clients on one board meet the budget with margin; 60 clients in the in-process
-   benchmark did not (p95 about 570 ms), though there the client side saturated the shared event loop,
-   so the true server limit is unknown. One of six runs at 20 clients also failed the budget after a long
-   stall that was not reproduced and not explained.
-3. **Object shape on the server.** An editor may write objects of any shape within the size, rate and
-   count caps; clients and snapshots validate (ADR-025, ADR-028). A hostile editor can waste space up to
-   the document cap, not run code.
-4. **Offline edits live in memory** and are lost if the tab closes while offline (ADR-036).
-5. **Proxy trust.** Per-IP limits rely on `TRUST_PROXY` being right; behind a proxy that is misconfigured
-   they either block everyone or no one. The deployment guide (phase 8) will state the setting.
-6. **TLS is not terminated here.** HSTS and Secure cookies assume HTTPS in front of the server.
-7. **Browser coverage.** CSP, Trusted Types and the e2e suite were verified only in Chromium (Edge).
-8. **Keyboard-only drawing is not possible**; menus, panels and tools are fully keyboard operable.
-9. **End-to-end tests are outside the pipeline.** CI, CodeQL and the image scan run on GitHub; the browser
-   tests run only locally, on Node 26.
+1. **Un solo proceso.** Los documentos abiertos y la presencia viven en un proceso de Node. Varias instancias
+   repartirían los tableros entre ellas; haría falta un pub/sub compartido que no existe. Despliega una.
+2. **Techo de carga.** 20 clientes en un tablero cumplen el objetivo con margen; 60 en la prueba de un solo
+   proceso no (p95 de unos 570 ms), aunque ahí el lado cliente saturaba el bucle de eventos compartido, así que
+   el límite real del servidor se desconoce. Además, una de seis ejecuciones con 20 clientes falló tras un parón
+   largo que no se reprodujo ni se explicó.
+3. **Forma de los objetos en el servidor.** Un editor puede escribir objetos de cualquier forma dentro de los
+   límites de tamaño, ritmo y número; los validan los clientes y las instantáneas (ADR-025, ADR-028). Un editor
+   hostil puede malgastar espacio hasta el tope del documento, no ejecutar código.
+4. **Los cambios sin conexión viven en memoria** y se pierden si se cierra la pestaña (ADR-036).
+5. **Confianza en el proxy.** Los límites por IP dependen de que `TRUST_PROXY` sea correcto; detrás de un proxy
+   mal configurado, o bloquean a todos o a nadie. La guía de despliegue explica el ajuste.
+6. **Aquí no se termina TLS.** HSTS y las cookies Secure presuponen HTTPS delante del servidor.
+7. **Navegadores cubiertos.** La CSP, Trusted Types y los e2e solo se han verificado en Chromium (Edge).
+8. **No se puede dibujar solo con teclado**; los menús, paneles y herramientas sí se manejan con él.
+9. **Los tests de extremo a extremo están fuera del flujo automático.** El CI, CodeQL y el escaneo de la imagen
+   se ejecutan en GitHub; las pruebas en navegador solo en local, con Node 26.

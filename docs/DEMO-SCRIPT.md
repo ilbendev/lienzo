@@ -1,35 +1,38 @@
-# Demo script (about 2 minutes)
+# Guion de la demostración (unos 2 minutos)
 
-Goal: show in one take that two people edit the same board live, and that nothing is lost when one of them
-goes offline. Record two browser windows side by side (a GIF of the whole thing works well in a README).
+Objetivo: enseñar en una sola toma que dos personas editan el mismo tablero en directo y que no se pierde nada
+cuando una se queda sin conexión. Graba dos ventanas del navegador una al lado de la otra (un GIF de todo el
+recorrido queda bien en un README).
 
-## Before recording
+## Antes de grabar
 
 ```sh
 docker compose up -d --wait
 docker compose run --rm -e DEMO_SEED=yes app node dist/seed.mjs --reset
 ```
 
-Note the password it prints. Use one normal window and one private window so the sessions are separate. Set
-both to 1280x720 and zoom 100%. Close other tabs.
+Apunta la contraseña que muestra. Usa una ventana normal y otra privada para que las sesiones sean distintas.
+Pon las dos a 1280x720 y con el zoom al 100 %. Cierra las demás pestañas.
 
-## Shots
+## Tomas
 
-1. **0:00 Sign in.** Window A: Ana (owner). Window B: Beto (editor). Both open "Taller de producto (demo)".
-   _Say:_ "Same board, two people. Names and live cursors show who is here."
-2. **0:15 Live editing.** In A, drag the yellow "Pruebas" rectangle; in B it moves at the same time. In B,
-   add a sticky note and type a line; it appears in A as it is typed.
-3. **0:35 Cursors.** Move the pointer in B across the board; A shows Beto's cursor with his name.
-4. **0:45 Roles.** Open a third window as Carla (viewer). Try to draw: nothing happens, and the board shows "Solo lectura".
-   _Say:_ "Enforced on the server, not only hidden in the UI."
-5. **1:00 Offline.** In B open the browser devtools, Network, set Offline (or use the test switch). The
-   status chip turns to "Sin conexión". Keep drawing in B; in A, add a different object at the same time.
-6. **1:25 Reconnect.** Turn the network back on. Both sets of changes merge in both windows, nothing is
-   lost. _Say:_ "CRDT merge, no conflicts to resolve."
-7. **1:40 History.** Open Historial, save a version, delete a few objects, restore the version. Export SVG.
-8. **1:55 Close.** Show the README architecture diagram and the security docs, one line each.
+1. **0:00 Entrar.** Ventana A: Ana (propietaria). Ventana B: Beto (editor). Abren "Taller de producto (demo)".
+   _Decir:_ "El mismo tablero, dos personas. Los nombres y los cursores en directo muestran quién está."
+2. **0:15 Edición en directo.** En A, arrastra el rectángulo amarillo "Pruebas"; en B se mueve a la vez. En B,
+   añade una nota adhesiva y escribe una línea; aparece en A.
+3. **0:35 Cursores.** Mueve el puntero en B por el tablero; en A se ve el cursor de Beto con su nombre.
+4. **0:45 Roles.** Abre una tercera ventana como Carla (lectora). Intenta dibujar: no pasa nada y el tablero
+   muestra "Solo lectura". _Decir:_ "Se comprueba en el servidor, no solo se oculta en la interfaz."
+5. **1:00 Sin conexión.** En B abre las herramientas de desarrollo, Red, y elige "Sin conexión". La barra de
+   estado cambia a "Sin conexión". Sigue dibujando en B; en A, añade a la vez un objeto distinto.
+6. **1:25 Reconectar.** Vuelve a activar la red. Los cambios de las dos se fusionan en ambas ventanas y no se
+   pierde nada. _Decir:_ "Fusión CRDT, sin conflictos que resolver."
+7. **1:40 Historial.** Abre Historial, guarda una versión, borra algunos objetos y restaura la versión. Exporta
+   a SVG.
+8. **1:55 Cierre.** Muestra el diagrama de arquitectura del README y los documentos de seguridad, una frase
+   para cada uno.
 
-## Tips
+## Consejos
 
-Keep each action slow and deliberate; the point is visible simultaneity. Do not show the password prompt on
-screen. Trim to under 10 MB if you embed a GIF in the README.
+Haz cada acción despacio y con intención: lo importante es que se vea la simultaneidad. No muestres en pantalla
+la contraseña. Recorta a menos de 10 MB si metes un GIF en el README.

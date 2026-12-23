@@ -4,7 +4,7 @@ Una pizarra colaborativa en tiempo real al estilo de Figma y Miro, a pequeña es
 navegadores y verás moverse los objetos y los cursores al instante. Corta la conexión, sigue dibujando,
 recupérala y no se pierde nada.
 
-La interfaz y este README están en español. El código, los commits y la documentación técnica están en inglés.
+La interfaz y la documentación están en español. El código y los commits están en inglés.
 
 ## Qué hace
 
@@ -138,7 +138,7 @@ La lista completa, con sus motivos, está en [`docs/FINAL-REPORT.md`](docs/FINAL
 - Los tests e2e no están en los flujos de GitHub; se ejecutan en local.
 - Verificado solo en Chromium.
 
-## Documentos (en inglés)
+## Documentos
 
 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), guía de despliegue ·
 [`docs/PRIVACY-POLICY.md`](docs/PRIVACY-POLICY.md), política de privacidad de ejemplo ·
