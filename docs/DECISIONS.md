@@ -340,3 +340,11 @@ Decision: found while writing the privacy policy that data export and account er
 and tests but not in the interface, so a user could not exercise the right the policy promises. The board
 list now has "Descargar mis datos" and "Eliminar mi cuenta" (password re-entry), covered by an e2e test
 that also proves the erased account can no longer sign in.
+
+## ADR-044 No automated dependency pull requests
+
+Decision: the Dependabot configuration was removed after the first publication, so that no automated account
+opens pull requests or becomes a contributor. What stays: exact versions with a committed lockfile,
+`pnpm audit` in CI, the image scan and CodeQL. What is lost: nobody is told about a new version or advisory
+until CI next runs. Updates are now a manual task (`pnpm outdated`, `pnpm audit:deps`, and the pinned action
+and base-image digests), applied by hand and verified like any other change.

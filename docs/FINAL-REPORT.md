@@ -46,6 +46,7 @@ state before the first publication: it had not been deployed anywhere and uses n
 
 - **The e2e suite is not in the GitHub workflows.** CI (lint, format, typecheck, tests, audit, secret scan),
   the image build and scan, and CodeQL run on GitHub and passed on the first publication.
+- **No automated dependency updates** (ADR-044): run `pnpm outdated` and `pnpm audit:deps` periodically.
 - **Not deployed.** The deployment guide is untested on a real host, behind a real proxy, with real TLS.
   `TRUST_PROXY` behaviour behind a proxy was not exercised.
 - **One process only.** No shared pub/sub, so no horizontal scaling.
@@ -75,7 +76,7 @@ state before the first publication: it had not been deployed anywhere and uses n
 
 ## Decisions worth knowing
 
-All 43 are in `DECISIONS.md`. The ones that shape the system most: Yjs with a custom server (ADR on
+All 44 are in `DECISIONS.md`. The ones that shape the system most: Yjs with a custom server (ADR on
 sync), the shared authorization matrix, one-time WebSocket tickets, versions as validated snapshots,
 the preloaded web assets with a strict CSP (ADR-037), the bundled server image (ADR-041).
 
