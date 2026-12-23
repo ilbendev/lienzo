@@ -113,7 +113,7 @@ and ungroup, `[` and `]` change layer (with Shift: to back or front), arrows nud
 | Frame time, pan and zoom, 2,000 objects  | p95 about 17 ms (headless Edge, capped at the display refresh rate) |
 | End-to-end edit latency, 20 editors      | p95 9 to 34 ms across runs, 100% of messages delivered              |
 | 60 editors on one board (single process) | p95 about 570 ms: over budget, see the limitations                  |
-| Tests                                    | 381 unit and integration, 9 end-to-end                              |
+| Tests                                    | 384 unit and integration, 9 end-to-end                              |
 
 ## Security
 

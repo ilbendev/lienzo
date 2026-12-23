@@ -51,7 +51,7 @@ secret was used.
   `TRUST_PROXY` behaviour behind a proxy was not exercised.
 - **One process only.** No shared pub/sub, so no horizontal scaling.
 - **Browsers:** only Chromium (Edge). Firefox and Safari are untested, including Trusted Types support.
-- **Node versions:** the test suites ran on Node 26 only. The image runs Node 22 (started and used in a browser), but the tests were not run on 22.
+- **Node versions:** development used Node 26. The CI steps were later replayed on a fresh Linux clone with Node 22 (install, lint, format, typecheck, 384 tests and audit all passed); e2e tests ran on Node 26 only.
 - **Automated accessibility finds a part of the problems.** No screen-reader session or contrast review by
   hand. Drawing needs a pointer.
 - **Offline edits live in memory.** Closing the tab while offline loses them.
