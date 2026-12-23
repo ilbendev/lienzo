@@ -7,6 +7,7 @@ import { exportPng, download } from '../editor/export-png.js';
 import { exportSvg } from '../editor/export-svg.js';
 import { EditorCanvas } from './EditorCanvas.js';
 import { HistoryPanel } from './HistoryPanel.js';
+import { Icon, type IconName } from './Icon.js';
 import { SharePanel } from './SharePanel.js';
 import { TextEditor } from './TextEditor.js';
 import { useEditor, type EditorBundle } from './useEditor.js';
@@ -109,10 +110,30 @@ function BoardView({
   const first = selected[0];
   const editingId = controller.editingId;
 
+  const press = (key: string, ctrl: boolean, shift: boolean) => () => {
+    controller.keyDown({ key, ctrl, shift }, { w: 0, h: 0 });
+  };
+  const action = (label: string, icon: IconName, onClick: () => void, disabled: boolean) => (
+    <button
+      type="button"
+      className="icon-button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      disabled={disabled}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+  const nothing = readOnly || selected.length === 0;
+
   return (
     <div className="editor">
       <header className="topbar">
-        <a href="#/">← Tableros</a>
+        <a href="#/" className="back">
+          <Icon name="chevronLeft" />
+          Tableros
+        </a>
         <h1>{name}</h1>
         <ul className="people" aria-label="Participantes conectados" data-testid="people">
           <li>
@@ -132,112 +153,38 @@ function BoardView({
             setHistory(true);
           }}
         >
+          <Icon name="history" />
           Historial
         </button>
         {role === 'owner' && (
           <button
             type="button"
+            className="primary"
             onClick={() => {
               setSharing(true);
             }}
           >
+            <Icon name="share" />
             Compartir
           </button>
         )}
       </header>
 
-      <div className="toolbar" role="toolbar" aria-label="Herramientas">
-        {TOOLS.map(({ tool, label, key }) => (
-          <button
-            key={tool}
-            type="button"
-            aria-pressed={controller.tool === tool}
-            aria-label={label}
-            title={`${label} (${key})`}
-            disabled={readOnly && tool !== 'select' && tool !== 'hand'}
-            onClick={() => {
-              controller.setTool(tool);
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="toolbar secondary" role="toolbar" aria-label="Acciones y estilo">
-        <button
-          type="button"
-          onClick={() => {
-            controller.keyDown({ key: 'z', ctrl: true, shift: false }, { w: 0, h: 0 });
-          }}
-          disabled={readOnly}
-        >
-          Deshacer
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            controller.keyDown({ key: 'z', ctrl: true, shift: true }, { w: 0, h: 0 });
-          }}
-          disabled={readOnly}
-        >
-          Rehacer
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            controller.keyDown({ key: 'd', ctrl: true, shift: false }, { w: 0, h: 0 });
-          }}
-          disabled={readOnly || selected.length === 0}
-        >
-          Duplicar
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            controller.keyDown({ key: 'Delete', ctrl: false, shift: false }, { w: 0, h: 0 });
-          }}
-          disabled={readOnly || selected.length === 0}
-        >
-          Eliminar
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            controller.keyDown({ key: 'g', ctrl: true, shift: false }, { w: 0, h: 0 });
-          }}
-          disabled={readOnly || selected.length < 2}
-        >
-          Agrupar
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            controller.keyDown({ key: 'g', ctrl: true, shift: true }, { w: 0, h: 0 });
-          }}
-          disabled={readOnly || selected.length === 0}
-        >
-          Desagrupar
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            controller.keyDown({ key: ']', ctrl: false, shift: true }, { w: 0, h: 0 });
-          }}
-          disabled={readOnly || selected.length === 0}
-        >
-          Al frente
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            controller.keyDown({ key: '[', ctrl: false, shift: true }, { w: 0, h: 0 });
-          }}
-          disabled={readOnly || selected.length === 0}
-        >
-          Al fondo
-        </button>
+      <div className="actions" role="toolbar" aria-label="Acciones y estilo">
+        {action('Deshacer', 'undo', press('z', true, false), readOnly)}
+        {action('Rehacer', 'redo', press('z', true, true), readOnly)}
+        <span className="sep" aria-hidden="true" />
+        {action('Duplicar', 'duplicate', press('d', true, false), nothing)}
+        {action('Eliminar', 'trash', press('Delete', false, false), nothing)}
+        {action('Agrupar', 'group', press('g', true, false), readOnly || selected.length < 2)}
+        {action('Desagrupar', 'ungroup', press('g', true, true), nothing)}
+        {action('Al frente', 'front', press(']', false, true), nothing)}
+        {action('Al fondo', 'back', press('[', false, true), nothing)}
+        <span className="sep" aria-hidden="true" />
         <span className="swatches" role="group" aria-label="Color del trazo">
+          <span className="swatches-title" aria-hidden="true">
+            Trazo
+          </span>
           {PALETTE.map((c) => (
             <button
               key={c}
@@ -252,17 +199,22 @@ function BoardView({
             />
           ))}
         </span>
+        <span className="sep" aria-hidden="true" />
         <span className="swatches" role="group" aria-label="Color de relleno">
+          <span className="swatches-title" aria-hidden="true">
+            Relleno
+          </span>
           <button
             type="button"
             className="swatch none"
             aria-label="Sin relleno"
+            title="Sin relleno"
             disabled={readOnly}
             onClick={() => {
               controller.applyStyle({ fill: null });
             }}
           >
-            ∅
+            <Icon name="none" size={14} />
           </button>
           {PALETTE.map((c) => (
             <button
@@ -278,24 +230,7 @@ function BoardView({
             />
           ))}
         </span>
-        <button
-          type="button"
-          onClick={() => {
-            download(new Blob([exportSvg(scene.all())], { type: 'image/svg+xml' }), `${name}.svg`);
-          }}
-        >
-          Exportar SVG
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            void exportPng(scene.all()).then((blob) => {
-              if (blob) download(blob, `${name}.png`);
-            });
-          }}
-        >
-          Exportar PNG
-        </button>
+        <span className="sep" aria-hidden="true" />
         <label className="inline-label">
           Grosor
           <select
@@ -312,6 +247,55 @@ function BoardView({
             ))}
           </select>
         </label>
+        <span className="spacer" />
+        <button
+          type="button"
+          aria-label="Exportar SVG"
+          title="Exportar SVG"
+          onClick={() => {
+            download(new Blob([exportSvg(scene.all())], { type: 'image/svg+xml' }), `${name}.svg`);
+          }}
+        >
+          <Icon name="download" size={15} />
+          SVG
+        </button>
+        <button
+          type="button"
+          aria-label="Exportar PNG"
+          title="Exportar PNG"
+          onClick={() => {
+            void exportPng(scene.all()).then((blob) => {
+              if (blob) download(blob, `${name}.png`);
+            });
+          }}
+        >
+          <Icon name="download" size={15} />
+          PNG
+        </button>
+      </div>
+
+      <div
+        className="tool-rail"
+        role="toolbar"
+        aria-label="Herramientas"
+        aria-orientation="vertical"
+      >
+        {TOOLS.map(({ tool, label, key }) => (
+          <button
+            key={tool}
+            type="button"
+            className="icon-button"
+            aria-pressed={controller.tool === tool}
+            aria-label={label}
+            title={`${label} (${key})`}
+            disabled={readOnly && tool !== 'select' && tool !== 'hand'}
+            onClick={() => {
+              controller.setTool(tool);
+            }}
+          >
+            <Icon name={tool} />
+          </button>
+        ))}
       </div>
 
       <div className="stage">

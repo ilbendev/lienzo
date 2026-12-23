@@ -1,6 +1,7 @@
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import { api, type BoardSummary, type User } from '../api/client.js';
 import { download } from '../editor/export-png.js';
+import { Icon, Logo } from './Icon.js';
 import { go } from './route.js';
 
 const ROLE_LABEL = { owner: 'Propietario', editor: 'Editor', viewer: 'Lector' } as const;
@@ -39,12 +40,14 @@ function AccountSection({ onDeleted }: { onDeleted: () => void }) {
   return (
     <section aria-label="Tu cuenta" className="account">
       <h2>Tu cuenta</h2>
+      <p className="muted">Descarga una copia de tu información o elimina tu cuenta.</p>
       <div className="inline">
         <button type="button" onClick={exportData}>
           Descargar mis datos
         </button>
         <button
           type="button"
+          className="danger-text"
           onClick={() => {
             setConfirming(!confirming);
           }}
@@ -103,39 +106,55 @@ export function BoardsPage({ user, onLogout }: { user: User; onLogout: () => voi
   };
 
   return (
-    <main className="boards">
-      <header className="topbar">
-        <h1>Lienzo</h1>
-        <span className="muted">{user.displayName}</span>
-        <button type="button" onClick={onLogout}>
-          Cerrar sesión
-        </button>
+    <>
+      <header className="app-header">
+        <div>
+          <div className="brand">
+            <Logo />
+            <h1>Lienzo</h1>
+          </div>
+          <span className="muted">{user.displayName}</span>
+          <button type="button" onClick={onLogout}>
+            <Icon name="logout" />
+            Cerrar sesión
+          </button>
+        </div>
       </header>
-      <form onSubmit={create} className="inline" aria-label="Nuevo tablero">
-        <label>
-          Nombre del tablero
-          <input name="name" required maxLength={100} />
-        </label>
-        <button type="submit" className="primary">
-          Crear tablero
-        </button>
-      </form>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <h2>Tus tableros</h2>
-      {boards?.length === 0 && <p className="muted">Todavía no tienes tableros.</p>}
-      <ul className="board-list">
-        {boards?.map((b) => (
-          <li key={b.id}>
-            <a href={`#/b/${b.id}`}>{b.name}</a>
-            <span className="muted">{ROLE_LABEL[b.role]}</span>
-          </li>
-        ))}
-      </ul>
-      <AccountSection onDeleted={onLogout} />
-    </main>
+      <main className="boards">
+        <form onSubmit={create} className="card new-board" aria-label="Nuevo tablero">
+          <label>
+            Nombre del tablero
+            <input name="name" required maxLength={100} />
+          </label>
+          <button type="submit" className="primary">
+            <Icon name="plus" />
+            Crear tablero
+          </button>
+        </form>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <h2>Tus tableros</h2>
+        {boards?.length === 0 && (
+          <p className="card empty muted">
+            Todavía no tienes tableros. Crea el primero con el formulario de arriba.
+          </p>
+        )}
+        <ul className="board-list">
+          {boards?.map((b) => (
+            <li key={b.id}>
+              <div className="thumb" aria-hidden="true" />
+              <div className="board-meta">
+                <a href={`#/b/${b.id}`}>{b.name}</a>
+                <span className="badge">{ROLE_LABEL[b.role]}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <AccountSection onDeleted={onLogout} />
+      </main>
+    </>
   );
 }
