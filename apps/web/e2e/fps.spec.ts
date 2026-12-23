@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import * as Y from 'yjs';
-import { apiPost, createBoardViaUi, objectCount, registerViaUi } from './helpers.js';
+import { apiPost, createBoardViaUi, objectCount, registerViaUi, WEB_ORIGIN } from './helpers.js';
 import { resetThrottle } from './reset.js';
 
 test.beforeEach(() => {
@@ -45,7 +45,7 @@ async function seed(wsUrl: string, ticket: string, count: number): Promise<void>
       objects.set(id, m);
     }
   });
-  const ws = new WebSocket(wsUrl, { headers: { origin: 'http://localhost:5173' } });
+  const ws = new WebSocket(wsUrl, { headers: { origin: WEB_ORIGIN } });
   await new Promise<void>((resolve, reject) => {
     ws.on('error', reject);
     ws.on('open', () => {
@@ -78,7 +78,7 @@ test(`pan and zoom stay smooth with ${String(OBJECTS)} objects`, async ({ browse
   await expect(page.getByTestId('connection')).toHaveAttribute('data-status', 'online');
 
   const { ticket } = await apiPost<{ ticket: string }>(context, `/api/boards/${boardId}/ws-ticket`);
-  const url = `${(baseURL ?? 'http://localhost:5173').replace('http', 'ws')}${WS_PATH}`;
+  const url = `${(baseURL ?? WEB_ORIGIN).replace('http', 'ws')}${WS_PATH}`;
   await seed(url, ticket, OBJECTS);
   await expect.poll(() => objectCount(page), { timeout: 20_000 }).toBe(OBJECTS);
 

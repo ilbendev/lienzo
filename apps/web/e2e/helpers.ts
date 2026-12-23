@@ -4,7 +4,8 @@ export const PASSWORD = 'correct horse battery staple 42';
 export const uniqueEmail = (): string =>
   `e2e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 
-const API_HEADERS = { origin: 'http://localhost:5173', 'x-requested-with': 'lienzo' };
+export const WEB_ORIGIN = `http://localhost:${process.env['LIENZO_WEB_PORT'] ?? '5173'}`;
+const API_HEADERS = { origin: WEB_ORIGIN, 'x-requested-with': 'lienzo' };
 
 /** Registers through the UI so the whole login flow is exercised. */
 export async function registerViaUi(page: Page, name: string): Promise<string> {

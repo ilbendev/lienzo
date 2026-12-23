@@ -5,6 +5,9 @@ const channel = process.env['PW_CHANNEL'];
 // Set LIENZO_API_PORT when 3000 is taken by something else.
 const prodPort = process.env['LIENZO_PROD_PORT'] ?? '3200';
 const apiPort = process.env['LIENZO_API_PORT'] ?? '3000';
+// Set LIENZO_WEB_PORT when another project's dev server holds 5173.
+const webPort = process.env['LIENZO_WEB_PORT'] ?? '5173';
+const webUrl = `http://localhost:${webPort}`;
 
 export default defineConfig({
   testDir: './e2e',
@@ -14,7 +17,7 @@ export default defineConfig({
   fullyParallel: false,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: webUrl,
     ...(channel ? { channel } : {}),
     trace: 'retain-on-failure',
   },
@@ -35,15 +38,15 @@ export default defineConfig({
     {
       command: 'node --env-file-if-exists=../../.env --import tsx src/index.ts',
       cwd: '../server',
-      env: { PORT: apiPort },
+      env: { PORT: apiPort, ALLOWED_ORIGINS: webUrl },
       url: `http://127.0.0.1:${apiPort}/api/auth/me`,
       reuseExistingServer: true,
       timeout: 60_000,
     },
     {
-      command: 'npx --no-install vite',
+      command: `npx --no-install vite --port ${webPort} --strictPort`,
       env: { LIENZO_API: `http://127.0.0.1:${apiPort}` },
-      url: 'http://localhost:5173',
+      url: webUrl,
       reuseExistingServer: true,
       timeout: 60_000,
     },

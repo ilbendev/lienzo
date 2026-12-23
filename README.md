@@ -91,6 +91,7 @@ The e2e suite starts the servers itself. With Edge or Chrome installed no downlo
 ```sh
 $env:PW_CHANNEL = 'msedge'      # or 'chrome'; unset it after `playwright install chromium`
 $env:LIENZO_API_PORT = '3100'   # only if port 3000 is taken
+$env:LIENZO_WEB_PORT = '5273'   # only if port 5173 is taken
 pnpm e2e
 ```
 
