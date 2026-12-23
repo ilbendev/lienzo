@@ -1,8 +1,7 @@
 # Final report
 
-Project: Lienzo, a real-time collaborative whiteboard. Built in nine phases (0 to 8), each stopped for
-review. Everything is local: nothing was pushed, deployed or sent to an external service, and no real
-secret was used.
+Project: Lienzo, a real-time collaborative whiteboard, built in nine phases (0 to 8). This report describes the
+state before the first publication: it had not been deployed anywhere and uses no real secrets.
 
 ## What was built
 
@@ -45,8 +44,8 @@ secret was used.
 
 ## What was not done or not possible
 
-- **GitHub Actions never ran.** CI, CodeQL and the image scan are written and use pinned actions, but there is
-  no remote. The same commands were run locally. The e2e suite is not in the workflow.
+- **GitHub Actions had not run when this was written.** CI, CodeQL and the image scan use pinned actions, and
+  the CI and image steps were replayed locally. The e2e suite is not in the workflow.
 - **Not deployed.** The deployment guide is untested on a real host, behind a real proxy, with real TLS.
   `TRUST_PROXY` behaviour behind a proxy was not exercised.
 - **One process only.** No shared pub/sub, so no horizontal scaling.
