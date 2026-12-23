@@ -19,7 +19,7 @@
     "yjs": "13.6.33"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.11.1",
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.0",
     "@types/rbush": "4.0.0",
     "@types/react": "19.3.4",

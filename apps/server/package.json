@@ -15,23 +15,23 @@
     "seed": "node --env-file-if-exists=../../.env --import tsx src/db/seed.ts"
   },
   "dependencies": {
-    "@lienzo/shared": "workspace:*",
-    "zod": "4.6.7",
-    "fastify": "5.12.10",
     "@fastify/cookie": "11.1.6",
-    "kysely": "0.29.9",
-    "pg": "8.23.1",
+    "@lienzo/shared": "workspace:*",
     "argon2": "0.45.3",
+    "fastify": "5.12.10",
     "jose": "6.3.1",
-    "pino": "10.4.0",
-    "yjs": "13.6.33",
+    "kysely": "0.29.10",
     "lib0": "0.2.121",
-    "ws": "8.23.3"
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "ws": "8.23.3",
+    "yjs": "13.6.33",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/pg": "8.23.1",
-    "tsx": "4.23.16",
     "@types/ws": "8.18.2",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "tsx": "4.23.16"
   }
 }
